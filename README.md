@@ -1,7 +1,11 @@
 # NESGESFinance Ecosystem 
 Infraestructura Bitcoin (L1 / L2) para la Tokenización de Activos del Mundo Real (RWA) y Proyectos Productivos
 
-https://vt.tiktok.com/ZSsTNG5h1/ https://vt.tiktok.com/ZSsTFfThD/ https://vt.tiktok.com/ZSsTFgDdH/ https://vt.tiktok.com/ZSsTF9NwR/ https://lnkd.in/p/gxKVrqU8
+https://vt.tiktok.com/ZSsTNG5h1/ 
+https://vt.tiktok.com/ZSsTFfThD/ 
+https://vt.tiktok.com/ZSsTFgDdH/ 
+https://vt.tiktok.com/ZSsTF9NwR/ 
+https://lnkd.in/p/gxKVrqU8
 
 "Tokenización con Propósito" — Conectar activos físicos y proyectos tangibles con la inmutabilidad, seguridad y descentralización de Bitcoin, bajo un marco de Coherencia Ontológica y Beneficio e Interés Colectivo (B.I.C.).
 
