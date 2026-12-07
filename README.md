@@ -119,3 +119,6 @@ Contacto Institucional: alianzas@nesgesfinance.org · info.nesgesfinance@gmail.c
 
 
 Aviso Legal y de Riesgos: El ecosistema se encuentra en evolución operativa (Fase Alfa). NGF•BTC•AM es un activo técnico de utilidad y acceso dentro del ecosistema: no es un valor negociable (security), no constituye oferta pública de inversión ni asesoría financiera, no otorga derechos económicos automáticos sobre proyectos ni garantiza rentabilidad, recompra o liquidez. Las transacciones en Bitcoin Layer 1 son irreversibles y cada usuario es responsable de la custodia segura de sus claves privadas. La participación en proyectos estructurados mediante SPVs requiere cumplimiento normativo y procesos de verificación (KYC / KYB / AML) aplicables.
+
+https://vt.tiktok.com/ZSsTNG5h1/
+
