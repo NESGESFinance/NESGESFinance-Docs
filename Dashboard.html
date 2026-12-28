@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NESGESFinance - Indexador Soberano</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#07080b',
+              900: '#0c0e14',
+              850: '#11141d',
+              800: '#161b26',
+              700: '#202736',
+            },
+            btc: {
+              400: '#fbab49',
+              500: '#F7931A',
+              600: '#d97706',
+            },
+            sovereign: {
+              emerald: '#10b981',
+              cyan: '#06b6d4',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+            }
+          },
+          boxShadow: {
+            glow: '0 0 28px -6px rgba(247, 147, 26, 0.22)',
+            card: '0 10px 30px -12px rgba(0, 0, 0, 0.65)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #07080b;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Subtle technical grid background */
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(247, 147, 26, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(247, 147, 26, 0.045) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Custom scrollbar for technical panels */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232b3b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      .print-card {
+        background: #ffffff !important;
+        color: #111827 !important;
+        border: 2px solid #111827 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="grid-bg min-h-screen flex flex-col selection:bg-btc-500/30 selection:text-btc-400">
+
+  <!-- ===================================================================== -->
+  <!-- 1. TOP SOVEREIGNTY & ZERO-DATA BANNER                               -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-obsidian-700/80 bg-obsidian-950/90 backdrop-blur-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-btc-500 to-amber-700 flex items-center justify-center text-obsidian-950 font-extrabold text-lg shadow-glow shrink-0">
+          ₿
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold tracking-tight text-white text-base sm:text-lg">NESGES Finance</span>
+            <span class="mono text-[11px] px-2 py-0.5 rounded-full bg-btc-500/15 text-btc-400 border border-btc-500/30">
+              nesgesfinance.org
+            </span>
+            <span class="mono text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              ZERO TRACKING · 0 COOKIES
+            </span>
+          </div>
+          <p class="text-xs text-gray-400">
+            Nodo de Verificación Pública · Indexador Agnóstico No Custodial sobre Bitcoin L1/L2
+          </p>
+        </div>
+      </div>
+
+      <!-- Telemetry Mode & RPC Controls -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-900 border border-obsidian-700 text-xs">
+          <span id="rpcStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-gray-300 font-medium">Modo:</span>
+          <button
+            id="toggleTelemetryBtn"
+            type="button"
+            onclick="toggleTelemetrySimulation()"
+            class="mono text-btc-400 hover:text-btc-300 font-semibold cursor-pointer"
+            title="Alternar simulación de telemetría Mempool/RPC"
+          >
+            RPC SIMULADO ACTIVO
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onclick="jumpToSection('svg-qr-studio')"
+          class="px-3 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-obsidian-700 text-xs font-medium transition cursor-pointer"
+        >
+          Inscribir SVG + QR
+        </button>
+
+        <button
+          type="button"
+          onclick="jumpToSection('notary-module')"
+          class="px-3 py-1.5 rounded-xl bg-btc-500 hover:bg-btc-400 text-obsidian-950 text-xs font-bold transition shadow-glow cursor-pointer"
+        >
+          Notaría Digital
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Sovereignty Statement -->
+  <section class="border-b border-obsidian-800 bg-gradient-to-b from-obsidian-900/80 to-obsidian-950/60 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+      <div class="rounded-2xl border border-btc-500/25 bg-obsidian-900/90 p-5 sm:p-7 shadow-card relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-btc-500/10 blur-3xl pointer-events-none"></div>
+
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 relative z-10">
+          <div class="space-y-2.5 max-w-4xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-btc-500/10 border border-btc-500/30 text-btc-400 text-xs font-semibold">
+              <span>SOBERANÍA MATEMÁTICA &amp; PRUEBA EN CADENA</span>
+            </div>
+            <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
+              “Bitcoin es la única manera que nos permite descentralizar todo.”
+            </h1>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              <strong class="text-white">Cero recolección de datos personales:</strong> no capturamos identidades, correos, ni comportamientos de usuarios. Cualquier persona, comunidad, empresa o SPV puede anclar estados de billetera, cadenas de suministro, validación de tiempos y documentación notariada mediante <span class="mono text-btc-400">SVG + QR</span> y hashes <span class="mono text-cyan-400">SHA-256</span> sobre Bitcoin, mientras <span class="mono text-white">nesgesfinance.org</span> opera exclusivamente como puente indexador agnóstico.
+            </p>
+          </div>
+
+          <!-- Quick Multi-Domain Pills -->
+          <div class="grid grid-cols-2 gap-2.5 shrink-0 lg:w-80">
+            <button type="button" onclick="selectDomainRoute('mempool.nesgesfinance.org')" class="text-left p-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700 hover:border-btc-500/40 transition cursor-pointer">
+              <div class="mono text-[11px] text-btc-400 font-semibold">MEMPOOL L1</div>
+              <div class="text-xs text-gray-300 mt-0.5 truncate">mempool.nesgesfinance.org</div>
+            </button>
+            <button type="button" onclick="selectDomainRoute('mineria.nesgesfinance.org')" class="text-left p-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700 hover:border-btc-500/40 transition cursor-pointer">
+              <div class="mono text-[11px] text-cyan-400 font-semibold">MINERÍA / HASH</div>
+              <div class="text-xs text-gray-300 mt-0.5 truncate">mineria.nesgesfinance.org</div>
+            </button>
+            <button type="button" onclick="selectDomainRoute('proyectos.nesgesfinance.org')" class="text-left p-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700 hover:border-emerald-500/40 transition cursor-pointer">
+              <div class="mono text-[11px] text-emerald-400 font-semibold">PROYECTOS / SPV</div>
+              <div class="text-xs text-gray-300 mt-0.5 truncate">proyectos.nesgesfinance.org</div>
+            </button>
+            <button type="button" onclick="selectDomainRoute('notaria.nesgesfinance.org')" class="text-left p-3 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 border border-obsidian-700 hover:border-amber-500/40 transition cursor-pointer">
+              <div class="mono text-[11px] text-amber-400 font-semibold">SCRIP NGF NOTARÍA</div>
+              <div class="text-xs text-gray-300 mt-0.5 truncate">notaria.nesgesfinance.org</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE                                                        -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- =================================================================== -->
+    <!-- 2. DUAL-ASSET & COLLATERAL METRICS PANEL                            -->
+    <!-- =================================================================== -->
+    <section aria-label="Métricas de Activos Duales y Respaldo" class="space-y-4 no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <span>Modelo Dual de Activos &amp; Colateral Catastral</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-400">
+            Paridad vinculada a valuación catastral municipal/pública verificada — nunca a precio comercial especulativo.
+          </p>
+        </div>
+        <div class="mono text-xs text-gray-400 bg-obsidian-900 border border-obsidian-700 px-3 py-1.5 rounded-xl">
+          Altura Simulada: <span id="simBlockHeight" class="text-btc-400 font-semibold">876,412</span> · TXs Mempool: <span id="simMempoolCount" class="text-cyan-400 font-semibold">42,810</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <!-- NGF$ Card -->
+        <div class="rounded-2xl bg-obsidian-900 border border-obsidian-700 hover:border-btc-500/40 p-5 shadow-card transition">
+          <div class="flex items-center justify-between">
+            <span class="mono text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-btc-500/15 text-btc-400 border border-btc-500/30">
+              NGF$ · UTILIDAD &amp; LIQUIDEZ
+            </span>
+            <span class="mono text-xs text-gray-400">L1 · L2 · LN · EVM</span>
+          </div>
+          <div class="mt-4">
+            <div class="text-2xl sm:text-3xl font-extrabold mono text-white">5,930,000,000</div>
+            <p class="text-xs text-gray-400 mt-1">Suministro total definido (5.93B) para liquidez operativa, comisiones y enrutamiento multientorno.</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-obsidian-800 flex items-center justify-between text-xs">
+            <span class="text-gray-400">Enrutamiento activo</span>
+            <span class="mono text-emerald-400 font-medium">L1 / Lightning / EVM</span>
+          </div>
+        </div>
+
+        <!-- NGF$1 Card -->
+        <div class="rounded-2xl bg-obsidian-900 border border-obsidian-700 hover:border-emerald-500/40 p-5 shadow-card transition">
+          <div class="flex items-center justify-between">
+            <span class="mono text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              NGF$1 · RESPALDO &amp; PARIDAD RWA
+            </span>
+            <span class="mono text-xs text-gray-400">PAR CATASTRAL</span>
+          </div>
+          <div class="mt-4">
+            <div class="text-2xl sm:text-3xl font-extrabold mono text-white">593,000,000</div>
+            <p class="text-xs text-gray-400 mt-1">Suministro definido (593M) para respaldo de RWA / SPVs según valor catastral oficial + anclaje en sats (ej. 5,000 sats).</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-obsidian-800 flex items-center justify-between text-xs">
+            <span class="text-gray-400">Base de valuación</span>
+            <span class="mono text-emerald-400 font-medium">Registro Municipal / Público</span>
+          </div>
+        </div>
+
+        <!-- Dual Ordinal RWA & Collateral Calculator Card -->
+        <div class="rounded-2xl bg-obsidian-900 border border-obsidian-700 hover:border-cyan-500/40 p-5 shadow-card transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="mono text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                PAR ORDINAL RWA + SATS
+              </span>
+              <span class="mono text-xs text-gray-400">SIMULADOR</span>
+            </div>
+
+            <div class="mt-3 space-y-2.5">
+              <div>
+                <label for="cadastralInput" class="block text-xs text-gray-300 font-medium">
+                  Valor Catastral Oficial (USD) — Ej. Departamento $50,000
+                </label>
+                <input
+                  id="cadastralInput"
+                  type="number"
+                  min="100"
+                  step="100"
+                  value="50000"
+                  oninput="updateCollateralModel()"
+                  class="mt-1 w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none px-3 py-1.5 mono text-sm text-white"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="satsInscriptionInput" class="block text-[11px] text-gray-400">Sats Anclados Ordinal</label>
+                  <input
+                    id="satsInscriptionInput"
+                    type="number"
+                    min="546"
+                    step="100"
+                    value="5000"
+                    oninput="updateCollateralModel()"
+                    class="mt-1 w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none px-2.5 py-1 mono text-xs text-btc-400"
+                  />
+                </div>
+                <div>
+                  <label for="ngf1RatioInput" class="block text-[11px] text-gray-400">Unidades NGF$1 (1:1 Catastro)</label>
+                  <input
+                    id="ngf1RatioInput"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value="50000"
+                    oninput="updateCollateralModel()"
+                    class="mt-1 w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none px-2.5 py-1 mono text-xs text-emerald-400"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-obsidian-800 text-xs space-y-1">
+            <div class="flex justify-between">
+              <span class="text-gray-400">Ordinal #1 (Marca/Proyecto):</span>
+              <span class="mono text-white">SVG + QR Legal</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-400">Ordinal #2 (Colateral NGF$1):</span>
+              <span id="ordinalSatsSummary" class="mono text-btc-400 font-semibold">5,000 sats · 50,000 NGF$1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. TXID & RAW JSON INSPECTOR + 4-LAYER SOVEREIGN INDEXER PIPELINE   -->
+    <!-- =================================================================== -->
+    <section id="indexer-inspector" aria-label="Inspector de TXID y Pipeline de 4 Capas" class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+      <!-- Left Column: TXID / JSON Inspector -->
+      <div class="lg:col-span-5 rounded-2xl bg-obsidian-900 border border-obsidian-700 p-5 sm:p-6 shadow-card space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Inspector Local de TXID &amp; JSON</h2>
+            <p class="text-xs text-gray-400">Consulta local en navegador (sin enviar datos a terceros).</p>
+          </div>
+          <span class="mono text-[11px] px-2.5 py-1 rounded-lg bg-obsidian-850 text-cyan-400 border border-obsidian-700">
+            RPC / MEMPOOL
+          </span>
+        </div>
+
+        <!-- Preset Quick Selector -->
+        <div class="space-y-1.5">
+          <label class="block text-xs text-gray-400">Registros de ejemplo listos para auditar:</label>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onclick="loadPresetTx('mempool_target')"
+              class="mono text-[11px] px-2.5 py-1.5 rounded-lg bg-btc-500/15 hover:bg-btc-500/25 text-btc-300 border border-btc-500/30 transition cursor-pointer"
+            >
+              TXID 1e40729c...0a475
+            </button>
+            <button
+              type="button"
+              onclick="loadPresetTx('rwa_spv_50k')"
+              class="mono text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer"
+            >
+              SPV Catastral $50k
+            </button>
+            <button
+              type="button"
+              onclick="loadPresetTx('binance_svg_qr')"
+              class="mono text-[11px] px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition cursor-pointer"
+            >
+              Estado Wallet SVG+QR
+            </button>
+          </div>
+        </div>
+
+        <!-- TXID Input -->
+        <div>
+          <label for="txidInput" class="block text-xs font-medium text-gray-300 mb-1">
+            Identificador de Transacción (TXID)
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="txidInput"
+              type="text"
+              value="1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475"
+              oninput="handleTxidInput()"
+              class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none px-3 py-2 mono text-xs text-white"
+              placeholder="Ingresa un TXID de 64 caracteres hexadecimales..."
+            />
+            <button
+              type="button"
+              onclick="inspectCurrentTxid()"
+              class="px-3.5 py-2 rounded-xl bg-btc-500 hover:bg-btc-400 text-obsidian-950 text-xs font-bold shrink-0 transition cursor-pointer"
+            >
+              Auditar
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Raw / Verbose JSON Payload -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="txJsonInput" class="block text-xs font-medium text-gray-300">
+              Payload JSON RPC / Mempool (Opcional)
+            </label>
+            <button
+              type="button"
+              onclick="clearJsonPayload()"
+              class="text-[11px] text-gray-400 hover:text-white cursor-pointer"
+            >
+              Limpiar JSON
+            </button>
+          </div>
+          <textarea
+            id="txJsonInput"
+            rows="5"
+            oninput="inspectCurrentTxid()"
+            placeholder='Opcional: pega aquí el JSON de getrawtransaction (verbose) o mempool.space/api/tx/...'
+            class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-cyan-500 focus:outline-none p-3 mono text-xs text-gray-200"
+          ></textarea>
+        </div>
+
+        <!-- Audit Result Box -->
+        <div id="txAuditResult" class="rounded-xl bg-obsidian-950 border border-obsidian-800 p-4 space-y-2.5 text-xs">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Right Column: 4-Layer Sovereign Indexer & Multi-Domain Router -->
+      <div class="lg:col-span-7 rounded-2xl bg-obsidian-900 border border-obsidian-700 p-5 sm:p-6 shadow-card space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Arquitectura del Indexador Soberano (4 Capas)</h2>
+            <p class="text-xs text-gray-400">
+              Haz clic en cada capa para inspeccionar el flujo técnico y la resolución multi-dominio en <span class="mono text-btc-400">nesgesfinance.org</span>.
+            </p>
+          </div>
+          <span class="mono text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 self-start sm:self-auto">
+            INDEXADOR AGNÓSTICO
+          </span>
+        </div>
+
+        <!-- 4 Layer Tabs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button
+            type="button"
+            id="layerTab1"
+            onclick="selectIndexerLayer(1)"
+            class="p-3 rounded-xl border text-left transition cursor-pointer bg-btc-500/15 border-btc-500 text-white"
+          >
+            <div class="mono text-[11px] text-btc-400 font-bold">CAPA 01</div>
+            <div class="text-xs font-semibold mt-0.5">Ingesta &amp; Parsing</div>
+          </button>
+
+          <button
+            type="button"
+            id="layerTab2"
+            onclick="selectIndexerLayer(2)"
+            class="p-3 rounded-xl border text-left transition cursor-pointer bg-obsidian-850 border-obsidian-700 text-gray-300 hover:border-obsidian-600"
+          >
+            <div class="mono text-[11px] text-cyan-400 font-bold">CAPA 02</div>
+            <div class="text-xs font-semibold mt-0.5">SVG + QR + Hash</div>
+          </button>
+
+          <button
+            type="button"
+            id="layerTab3"
+            onclick="selectIndexerLayer(3)"
+            class="p-3 rounded-xl border text-left transition cursor-pointer bg-obsidian-850 border-obsidian-700 text-gray-300 hover:border-obsidian-600"
+          >
+            <div class="mono text-[11px] text-emerald-400 font-bold">CAPA 03</div>
+            <div class="text-xs font-semibold mt-0.5">Enrutador SPV</div>
+          </button>
+
+          <button
+            type="button"
+            id="layerTab4"
+            onclick="selectIndexerLayer(4)"
+            class="p-3 rounded-xl border text-left transition cursor-pointer bg-obsidian-850 border-obsidian-700 text-gray-300 hover:border-obsidian-600"
+          >
+            <div class="mono text-[11px] text-amber-400 font-bold">CAPA 04</div>
+            <div class="text-xs font-semibold mt-0.5">Forense &amp; DEX</div>
+          </button>
+        </div>
+
+        <!-- Active Layer Detail Panel -->
+        <div id="layerDetailPanel" class="rounded-xl bg-obsidian-950 border border-obsidian-800 p-4 sm:p-5 space-y-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Multi-Domain Agnostic Router Simulator -->
+        <div class="rounded-xl bg-obsidian-850/90 border border-obsidian-700 p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-200">
+              Enrutador Multi-Dominio Independiente · nesgesfinance.org
+            </span>
+            <select
+              id="domainSelector"
+              onchange="selectDomainRoute(this.value)"
+              class="rounded-xl bg-obsidian-950 border border-obsidian-700 px-3 py-1.5 mono text-xs text-btc-400 focus:border-btc-500 focus:outline-none"
+            >
+              <option value="mempool.nesgesfinance.org">mempool.nesgesfinance.org</option>
+              <option value="mineria.nesgesfinance.org">mineria.nesgesfinance.org</option>
+              <option value="proyectos.nesgesfinance.org">proyectos.nesgesfinance.org</option>
+              <option value="notaria.nesgesfinance.org">notaria.nesgesfinance.org</option>
+              <option value="wallets.nesgesfinance.org">wallets.nesgesfinance.org</option>
+            </select>
+          </div>
+
+          <div id="domainRouteOutput" class="mono text-xs text-gray-300 bg-obsidian-950 rounded-xl p-3.5 border border-obsidian-800 space-y-1.5">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. SVG + QR SOVEREIGN INSCRIPTION GENERATOR & DECODER SIMULATOR     -->
+    <!-- =================================================================== -->
+    <section id="svg-qr-studio" aria-label="Generador de Inscripciones SVG y QR" class="rounded-2xl bg-obsidian-900 border border-obsidian-700 p-5 sm:p-6 shadow-card space-y-6 no-print">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-obsidian-800 pb-4">
+        <div>
+          <span class="mono text-[11px] uppercase tracking-wider text-btc-400 font-semibold">
+            PIPELINE DE INSCRIPCIÓN SOBERANA · SVG + QR EN SATOSHI
+          </span>
+          <h2 class="text-xl font-bold text-white mt-0.5">
+            Estudio de Inscripción Vectorial SVG + Código QR
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-400 mt-1">
+            Para personas, comunidades, empresas o snapshots de billeteras (ej. estado de cuenta de exchange/wallet): genera un <span class="mono text-white">SVG</span> determinista con matriz <span class="mono text-btc-400">QR</span> y digest <span class="mono text-cyan-400">SHA-256</span> que apunta a documentación legal o verificación soberana sin recopilar datos personales.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Form Controls -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="inscriptionCategory" class="block text-xs font-medium text-gray-300 mb-1">
+                Tipo de Registro / Inscripción
+              </label>
+              <select
+                id="inscriptionCategory"
+                onchange="generateSvgQrInscription()"
+                class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none px-3 py-2 text-xs text-white"
+              >
+                <option value="WALLET_SNAPSHOT_SVG_QR">Estado de Billetera / Exchange (Snapshot SVG+QR)</option>
+                <option value="RWA_SPV_CATASTRAL">Activo RWA / SPV Catastral (NGF$1)</option>
+                <option value="SUPPLY_CHAIN_TIMESTAMP">Cadena de Suministros &amp; Validación de Tiempos</option>
+                <option value="NOTARIAL_RECORD_LINK">Enlace a Documentación Notariada / Legal</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="inscriptionEntity" class="block text-xs font-medium text-gray-300 mb-1">
+                Identificador Público / SPV / Alias de Registro
+              </label>
+              <input
+                id="inscriptionEntity"
+                type="text"
+                value="SPV-IBARRA-DEP-50K"
+                oninput="generateSvgQrInscription()"
+                class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none px-3 py-2 mono text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="inscriptionTargetUri" class="block text-xs font-medium text-gray-300 mb-1">
+              URI / Referencia de Respaldo Documental o Verificación
+            </label>
+            <input
+              id="inscriptionTargetUri"
+              type="text"
+              value="https://notaria.nesgesfinance.org/verify/spv-ibarra-dep-50k"
+              oninput="generateSvgQrInscription()"
+              class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none px-3 py-2 mono text-xs text-cyan-300"
+            />
+          </div>
+
+          <div>
+            <label for="inscriptionPayloadData" class="block text-xs font-medium text-gray-300 mb-1">
+              Datos de Estado, Balance, Sello Temporal o Resumen Legal (Procesado Localmente)
+            </label>
+            <textarea
+              id="inscriptionPayloadData"
+              rows="3"
+              oninput="generateSvgQrInscription()"
+              class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 focus:border-btc-500 focus:outline-none p-3 mono text-xs text-gray-200"
+            >Catastro Municipal Verificado: $50,000 USD | Colateral NGF$1: 50,000 | Ancla Sat: 5,000 sats | Auditoría: Sin datos personales</textarea>
+          </div>
+
+          <!-- Computed SHA-256 Digest -->
+          <div class="rounded-xl bg-obsidian-950 border border-obsidian-800 p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Digest SHA-256 Determinista</span>
+              <button
+                type="button"
+                onclick="copyComputedHash()"
+                class="text-[11px] mono text-btc-400 hover:text-btc-300 cursor-pointer"
+              >
+                Copiar Hash
+              </button>
+            </div>
+            <div id="computedInscriptionHash" class="mono text-xs text-emerald-400 break-all">
+              Calculando...
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onclick="copySvgCode()"
+              class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-white border border-obsidian-700 text-xs font-semibold transition cursor-pointer"
+            >
+              Copiar Código SVG
+            </button>
+            <button
+              type="button"
+              onclick="downloadSvgFile()"
+              class="px-4 py-2 rounded-xl bg-btc-500 hover:bg-btc-400 text-obsidian-950 text-xs font-bold transition cursor-pointer"
+            >
+              Descargar .SVG
+            </button>
+            <button
+              type="button"
+              onclick="syncHashToNotary()"
+              class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition cursor-pointer"
+            >
+              Enviar Hash a Notaría Digital →
+            </button>
+          </div>
+        </div>
+
+        <!-- Live SVG Preview & Raw Code -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="rounded-2xl bg-obsidian-950 border border-obsidian-800 p-4 flex flex-col items-center justify-center">
+            <div class="w-full flex items-center justify-between text-[11px] mono text-gray-400 mb-3">
+              <span>VISTA PREVIA ORDINAL SVG</span>
+              <span class="text-btc-400">VECTOR + QR</span>
+            </div>
+            <div id="svgPreviewContainer" class="w-full max-w-[320px] flex items-center justify-center">
+              <!-- SVG injected dynamically -->
+            </div>
+          </div>
+
+          <div>
+            <label for="rawSvgOutput" class="block text-[11px] mono text-gray-400 mb-1">
+              Payload XML Vectorial Listo para Inscripción
+            </label>
+            <textarea
+              id="rawSvgOutput"
+              rows="4"
+              readonly
+              class="w-full rounded-xl bg-obsidian-950 border border-obsidian-800 p-2.5 mono text-[11px] text-gray-400"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. DIGITAL NOTARY & SCRIP NESGES FINANCE CERTIFICATE MODULE          -->
+    <!-- =================================================================== -->
+    <section id="notary-module" aria-label="Notaría Digital y Certificado Scrip NESGES Finance" class="space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 no-print">
+        <div>
+          <span class="mono text-[11px] uppercase tracking-wider text-amber-400 font-semibold">
+            NOTARÍA DIGITAL &amp; ELEVACIÓN FÍSICA A BLOCKCHAIN · SCRIP NESGES FINANCE
+          </span>
+          <h2 class="text-xl font-bold text-white mt-0.5">
+            Certificado de Notarización Digital Soberana (Modelo Scrip NGF)
+          </h2>
+          <p class="text-xs sm:text-sm text-gray-400 mt-1">
+            Eleva documentos notariados físicamente, escrituras, contratos o registros RWA a una certificación verificable anclada en Bitcoin — sin recopilación de datos personales ni tasación comercial especulativa.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onclick="window.print()"
+          class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-white border border-obsidian-700 text-xs font-semibold transition self-start md:self-auto cursor-pointer"
+        >
+          Imprimir / Exportar Certificado
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Certificate Form -->
+        <div class="lg:col-span-5 rounded-2xl bg-obsidian-900 border border-obsidian-700 p-5 sm:p-6 shadow-card space-y-3.5 no-print">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-gray-200">Parámetros del Certificado</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="certSerialInput" class="block text-xs text-gray-400 mb-1">Serial Number</label>
+              <input
+                id="certSerialInput"
+                type="text"
+                value="NGF-SCRIP-2026-0876"
+                oninput="updateNotaryCertificate()"
+                class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 px-3 py-1.5 mono text-xs text-white focus:border-btc-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="certBlockInput" class="block text-xs text-gray-400 mb-1">Block Blockchain n.</label>
+              <input
+                id="certBlockInput"
+                type="text"
+                value="876412"
+                oninput="updateNotaryCertificate()"
+                class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 px-3 py-1.5 mono text-xs text-btc-400 focus:border-btc-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="certSpvInput" class="block text-xs text-gray-400 mb-1">Entidad SPV / Emisor</label>
+              <input
+                id="certSpvInput"
+                type="text"
+                value="SPV Inmobiliario Soberano Ibarra"
+                oninput="updateNotaryCertificate()"
+                class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 px-3 py-1.5 text-xs text-white focus:border-btc-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="certAssetIdInput" class="block text-xs text-gray-400 mb-1">ID Activo / Catastro / ISMIN</label>
+              <input
+                id="certAssetIdInput"
+                type="text"
+                value="CAT-MUN-50000-NGF1"
+                oninput="updateNotaryCertificate()"
+                class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 px-3 py-1.5 mono text-xs text-emerald-400 focus:border-btc-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="certTxidInput" class="block text-xs text-gray-400 mb-1">TXID de Anclaje en Bitcoin L1</label>
+            <input
+              id="certTxidInput"
+              type="text"
+              value="1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475"
+              oninput="updateNotaryCertificate()"
+              class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 px-3 py-1.5 mono text-xs text-gray-200 focus:border-btc-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="certHashInput" class="block text-xs text-gray-400 mb-1">Hash SHA-256 del Expediente Notariado</label>
+            <input
+              id="certHashInput"
+              type="text"
+              value="9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+              oninput="updateNotaryCertificate()"
+              class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 px-3 py-1.5 mono text-xs text-cyan-300 focus:border-btc-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="certScopeInput" class="block text-xs text-gray-400 mb-1">Alcance / Respaldo Catastral y NGF$1</label>
+            <textarea
+              id="certScopeInput"
+              rows="3"
+              oninput="updateNotaryCertificate()"
+              class="w-full rounded-xl bg-obsidian-950 border border-obsidian-700 p-2.5 text-xs text-gray-200 focus:border-btc-500 focus:outline-none"
+            >Documento físico notariado elevado a registro criptográfico en Bitcoin L1. Respaldo paritario vinculado a valuación catastral oficial ($50,000) y colateral NGF$1 (50,000 unidades / 5,000 sats anclados).</textarea>
+          </div>
+        </div>
+
+        <!-- Printable / Exportable Certificate Preview -->
+        <div class="lg:col-span-7 rounded-2xl bg-obsidian-950 border-2 border-btc-500/40 p-5 sm:p-7 shadow-card print-card space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-obsidian-800 pb-4">
+            <div>
+              <div class="mono text-[11px] uppercase tracking-widest text-btc-400 font-bold">
+                SCRIP NESGES FINANCE · NOTARÍA DIGITAL SOBERANA
+              </div>
+              <h3 class="text-lg sm:text-2xl font-extrabold text-white mt-1">
+                CERTIFICADO DE NOTARIZACIÓN DIGITAL SOBERANA
+              </h3>
+              <p class="text-xs text-gray-400 mt-0.5">
+                Anclaje de Integridad Documental sobre Bitcoin · Cero Recolección de Datos Personales
+              </p>
+            </div>
+            <div class="rounded-xl bg-obsidian-900 border border-obsidian-700 px-3.5 py-2 text-right shrink-0">
+              <div class="mono text-[10px] text-gray-400">SERIAL</div>
+              <div id="outCertSerial" class="mono text-xs font-bold text-btc-400">NGF-SCRIP-2026-0876</div>
+              <div class="mono text-[10px] text-gray-400 mt-1">BLOQUE L1</div>
+              <div id="outCertBlock" class="mono text-xs font-bold text-emerald-400">#876412</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="rounded-xl bg-obsidian-900/90 border border-obsidian-800 p-3">
+              <div class="text-gray-400 text-[11px]">Entidad SPV / Emisor</div>
+              <div id="outCertSpv" class="font-semibold text-white mt-0.5">SPV Inmobiliario Soberano Ibarra</div>
+            </div>
+            <div class="rounded-xl bg-obsidian-900/90 border border-obsidian-800 p-3">
+              <div class="text-gray-400 text-[11px]">Identificador Activo / Catastro / ISMIN</div>
+              <div id="outCertAssetId" class="mono font-semibold text-emerald-400 mt-0.5">CAT-MUN-50000-NGF1</div>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-obsidian-900/90 border border-obsidian-800 p-3.5 space-y-2 text-xs">
+            <div>
+              <span class="text-gray-400 text-[11px] block">TXID Bitcoin L1</span>
+              <span id="outCertTxid" class="mono text-btc-300 break-all">1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475</span>
+            </div>
+            <div>
+              <span class="text-gray-400 text-[11px] block">Hash SHA-256 Expediente Notariado</span>
+              <span id="outCertHash" class="mono text-cyan-300 break-all">9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-obsidian-900/70 border border-obsidian-800 p-3.5 text-xs text-gray-300 leading-relaxed">
+            <p id="outCertScope">
+              Documento físico notariado elevado a registro criptográfico en Bitcoin L1. Respaldo paritario vinculado a valuación catastral oficial ($50,000) y colateral NGF$1 (50,000 unidades / 5,000 sats anclados).
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-[11px] text-amber-200 leading-relaxed">
+            <strong>Declaración de Soberanía y No-Especulación:</strong> Este certificado acredita la existencia, integridad hash y anclaje en red del registro documentado bajo el protocolo Scrip NESGES Finance. No recopila datos personales de usuarios ni constituye valoración comercial especulativa o asesoría financiera.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER & TOAST FEEDBACK                                               -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-obsidian-800 bg-obsidian-950 py-5 px-4 sm:px-6 lg:px-8 text-xs text-gray-400 no-print">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>
+        <span class="font-semibold text-gray-200">NESGES Finance</span> · Indexador Soberano &amp; Notaría Digital en Bitcoin L1/L2 · <span class="mono text-btc-400">nesgesfinance.org</span>
+      </div>
+      <div class="mono text-[11px] text-gray-500">
+        Cero rastreadores · Cero cookies · Verificación matemática pública
+      </div>
+    </div>
+  </footer>
+
+  <!-- Non-blocking Toast Banner (replaces alert()) -->
+  <div
+    id="toastBanner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-obsidian-800 border border-btc-500/50 text-white px-4 py-3 text-xs font-medium shadow-glow"
+  ></div>
+
+  <!-- ===================================================================== -->
+  <!-- SELF-CONTAINED APPLICATION LOGIC                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * Application state held locally in browser memory.
+     * No external analytics, cookies, or user profiling are used.
+     */
+    const state = {
+      telemetryRunning: true,
+      blockHeight: 876412,
+      mempoolCount: 42810,
+      selectedLayer: 1,
+      selectedDomain: 'mempool.nesgesfinance.org',
+      currentSvg: '',
+      currentHash: ''
+    };
+
+    const PRESET_RECORDS = {
+      mempool_target: {
+        txid: '1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475',
+        role: 'Anclaje L1 / Verificación de Trazabilidad en Indexador',
+        domain: 'mempool.nesgesfinance.org',
+        json: JSON.stringify({
+          txid: '1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475',
+          network: 'Bitcoin L1',
+          indexer: 'nesgesfinance.org',
+          verificationMode: 'RPC / Mempool Agnostic Router',
+          privacyPolicy: 'ZERO_PERSONAL_DATA_COLLECTION'
+        }, null, 2)
+      },
+      rwa_spv_50k: {
+        txid: '7b9e4410f3c2a189d5e6704b2a19c8e3d7f4b2a1098e7654321fedcba9876543',
+        role: 'Par Ordinals RWA (Marca SVG+QR + Colateral NGF$1 5,000 sats)',
+        domain: 'proyectos.nesgesfinance.org',
+        json: JSON.stringify({
+          txid: '7b9e4410f3c2a189d5e6704b2a19c8e3d7f4b2a1098e7654321fedcba9876543',
+          spvId: 'SPV-IBARRA-DEP-50K',
+          cadastralValueUsd: 50000,
+          valuationSource: 'Registro Catastral Municipal Verificado',
+          ngf1Collateral: 50000,
+          satoshiAnchor: 5000,
+          ordinalPair: ['Ordinal_Marca_SVG_QR', 'Ordinal_Colateral_NGF$1']
+        }, null, 2)
+      },
+      binance_svg_qr: {
+        txid: '4c8d19e2b7a6f5039182736455aabbccddeeff00112233445566778899aabbcc',
+        role: 'Snapshot Soberano de Estado de Billetera en SVG + QR',
+        domain: 'wallets.nesgesfinance.org',
+        json: JSON.stringify({
+          txid: '4c8d19e2b7a6f5039182736455aabbccddeeff00112233445566778899aabbcc',
+          inscriptionType: 'SVG_VECTOR_WITH_EMBEDDED_QR',
+          purpose: 'Sovereign Wallet State & Legal/Audit Pointer',
+          custody: 'NON_CUSTODIAL_SELF_SOVEREIGN'
+        }, null, 2)
+      }
+    };
+
+    const LAYER_DETAILS = {
+      1: {
+        badge: 'CAPA 01 · INGESTA Y PARSING EN TIEMPO REAL',
+        title: 'Monitoreo RPC de Bitcoin L1 (Mempool y Bloques)',
+        description: 'Conecta con nodos completos de Bitcoin L1 mediante RPC para observar transacciones en mempool y confirmaciones en bloque, extrayendo cargas útiles SVG, códigos QR embebidos y referencias de anclaje sin almacenar datos personales.',
+        points: [
+          'Consulta getrawtransaction (verbose) y bloques/mempool sin custodia ni rastreo de usuarios.',
+          'Soporta registros comunitarios, empresariales, validación de tiempos y cadenas de suministro.',
+          'Conecta directamente con mempool.nesgesfinance.org y mineria.nesgesfinance.org.'
+        ]
+      },
+      2: {
+        badge: 'CAPA 02 · VERIFICACIÓN SVG + QR + SHA-256',
+        title: 'Decodificación Vectorial, Código QR y Cotejo de Huella Criptográfica',
+        description: 'Analiza el SVG inscrito, lee el código QR integrado que apunta a documentación notariada o estado de billetera, y coteja su digest SHA-256 contra el expediente registrado.',
+        points: [
+          'Permite a cualquier usuario (incluyendo snapshots de estado de wallets) grabar SVG + QR en satoshis.',
+          'El código QR resuelve hacia documentación legal notariada o registro público verificable.',
+          'Calcula y valida el hash SHA-256 para detectar cualquier alteración posterior.'
+        ]
+      },
+      3: {
+        badge: 'CAPA 03 · ENRUTAMIENTO MULTI-DOMINIO & SPVS',
+        title: 'Puente Agnóstico bajo nesgesfinance.org y Colateral NGF$1',
+        description: 'Vincula identificadores de SPV, inscripciones y TXIDs con subdominios independientes dentro de nesgesfinance.org, verificando el respaldo NGF$1 basado en valuación catastral oficial.',
+        points: [
+          'Toma como referencia el valor catastral municipal/público verificado, no precios especulativos.',
+          'Coordina el par de Ordinals: imagen de marca/proyecto y colateral/sats (ej. 5,000 sats + NGF$1).',
+          'Enruta de forma agnóstica hacia proyectos, notaría, minería o mempool.'
+        ]
+      },
+      4: {
+        badge: 'CAPA 04 · AUDITORÍA FORENSE P2P & CUMPLIMIENTO DEX',
+        title: 'Consenso Forense entre Nodos y Verificación de Primera Interacción DEX',
+        description: 'Audita la integridad histórica de bloques, hashes y matrices de trazabilidad entre nodos, verificando el requisito de primera interacción desde DEX cuando aplica cumplimiento.',
+        points: [
+          'Auditoría forense P2P continua sobre hashes de bloque, TXIDs y estados de SPV.',
+          'Verificación criptográfica de primera interacción en DEX sin centralizar identidad privada.',
+          'Garantía de inmutabilidad respaldada por la seguridad de prueba de trabajo de Bitcoin.'
+        ]
+      }
+    };
+
+    const DOMAIN_ROUTES = {
+      'mempool.nesgesfinance.org': {
+        target: '/api/v1/route/mempool',
+        status: 'ACTIVO · INGESTA L1',
+        summary: 'Resuelve TXIDs, estado de confirmación, tarifas y trazabilidad temporal en la mempool/bloques de Bitcoin sin registrar IP ni identidad del consultante.'
+      },
+      'mineria.nesgesfinance.org': {
+        target: '/api/v1/route/mining',
+        status: 'ACTIVO · HASH & ANCLAJE',
+        summary: 'Correlaciona alturas de bloque, anclaje de satoshis y marcas temporales de cadenas de suministro o inscripciones ordinals.'
+      },
+      'proyectos.nesgesfinance.org': {
+        target: '/api/v1/route/spv-rwa',
+        status: 'ACTIVO · SPV & NGF$1',
+        summary: 'Vincula cada SPV con su valuación catastral oficial, par de Ordinals (marca + colateral/sats) y estado de NGF$1 (593M supply).'
+      },
+      'notaria.nesgesfinance.org': {
+        target: '/api/v1/route/scrip-ngf',
+        status: 'ACTIVO · SCRIP NGF',
+        summary: 'Resuelve el código QR de un SVG inscrito hacia el certificado notarial / expediente legal elevado a la cadena bajo Scrip NESGES Finance.'
+      },
+      'wallets.nesgesfinance.org': {
+        target: '/api/v1/route/wallet-svg',
+        status: 'ACTIVO · SNAPSHOT SVG+QR',
+        summary: 'Verifica estados de billetera exportados en SVG con QR incrustado para soberanía ante cierres o fallos de plataformas centralizadas.'
+      }
+    };
+
+    /* ------------------------------------------------------------------- */
+    /* UI HELPERS & NAVIGATION                                             */
+    /* ------------------------------------------------------------------- */
+    function showToast(message) {
+      const toast = document.getElementById('toastBanner');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function jumpToSection(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function toggleTelemetrySimulation() {
+      state.telemetryRunning = !state.telemetryRunning;
+      const btn = document.getElementById('toggleTelemetryBtn');
+      const dot = document.getElementById('rpcStatusDot');
+      if (state.telemetryRunning) {
+        btn.textContent = 'RPC SIMULADO ACTIVO';
+        btn.classList.remove('text-gray-400');
+        btn.classList.add('text-btc-400');
+        dot.classList.remove('bg-gray-500');
+        dot.classList.add('bg-emerald-400', 'animate-pulse');
+        showToast('Simulación de telemetría L1/Mempool reactivada.');
+      } else {
+        btn.textContent = 'SIMULACIÓN PAUSADA';
+        btn.classList.remove('text-btc-400');
+        btn.classList.add('text-gray-400');
+        dot.classList.remove('bg-emerald-400', 'animate-pulse');
+        dot.classList.add('bg-gray-500');
+        showToast('Simulación de telemetría pausada.');
+      }
+    }
+
+    /* ------------------------------------------------------------------- */
+    /* COLLATERAL & DUAL ASSET CALCULATOR                                  */
+    /* ------------------------------------------------------------------- */
+    function updateCollateralModel() {
+      const cadastralVal = Math.max(0, Number(document.getElementById('cadastralInput').value) || 0);
+      const satsVal = Math.max(546, Number(document.getElementById('satsInscriptionInput').value) || 5000);
+      const ngf1Input = document.getElementById('ngf1RatioInput');
+
+      // Keep 1:1 cadastral parity by default while letting user adjust
+      if (document.activeElement === document.getElementById('cadastralInput')) {
+        ngf1Input.value = cadastralVal;
+      }
+      const ngf1Units = Math.max(0, Number(ngf1Input.value) || 0);
+
+      document.getElementById('ordinalSatsSummary').textContent =
+        `${satsVal.toLocaleString('es-ES')} sats · ${ngf1Units.toLocaleString('es-ES')} NGF$1`;
+
+      // Also keep notary scope text aligned when user edits cadastral value
+      const scopeEl = document.getElementById('certScopeInput');
+      if (scopeEl && document.activeElement === document.getElementById('cadastralInput')) {
+        scopeEl.value =
+          `Documento físico notariado elevado a registro criptográfico en Bitcoin L1. Respaldo paritario vinculado a valuación catastral oficial ($${cadastralVal.toLocaleString('en-US')}) y colateral NGF$1 (${ngf1Units.toLocaleString('en-US')} unidades / ${satsVal.toLocaleString('en-US')} sats anclados).`;
+        updateNotaryCertificate();
+      }
+    }
+
+    /* ------------------------------------------------------------------- */
+    /* TXID & RAW JSON INSPECTOR                                           */
+    /* ------------------------------------------------------------------- */
+    function loadPresetTx(key) {
+      const preset = PRESET_RECORDS[key];
+      if (!preset) return;
+      document.getElementById('txidInput').value = preset.txid;
+      document.getElementById('txJsonInput').value = preset.json;
+      selectDomainRoute(preset.domain);
+      inspectCurrentTxid();
+      showToast(`Cargado registro: ${preset.role}`);
+    }
+
+    function clearJsonPayload() {
+      document.getElementById('txJsonInput').value = '';
+      inspectCurrentTxid();
+    }
+
+    function handleTxidInput() {
+      inspectCurrentTxid();
+    }
+
+    function inspectCurrentTxid() {
+      const rawTxid = (document.getElementById('txidInput').value || '').trim().toLowerCase();
+      const rawJson = (document.getElementById('txJsonInput').value || '').trim();
+      const resultBox = document.getElementById('txAuditResult');
+
+      const isValidHex64 = /^[0-9a-f]{64}$/.test(rawTxid);
+      let parsedJson = null;
+      let jsonError = null;
+
+      if (rawJson.length > 0) {
+        try {
+          parsedJson = JSON.parse(rawJson);
+        } catch (err) {
+          jsonError = err.message;
+        }
+      }
+
+      const txidBadge = isValidHex64
+        ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mono text-[11px]">TXID HEX-64 VÁLIDO</span>`
+        : `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 mono text-[11px]">FORMATO TXID PENDIENTE (64 HEX)</span>`;
+
+      let parsedDetailsHtml = `
+        <div class="text-gray-400 leading-relaxed">
+          Sin JSON crudo pegado. En modo RPC real o con JSON pegado aquí, el indexador audita <span class="mono text-gray-200">vin</span>, <span class="mono text-gray-200">vout</span>, cargas <span class="mono text-gray-200">SVG/QR</span>, hashes <span class="mono text-gray-200">SHA-256</span> y colateral <span class="mono text-emerald-400">NGF$1</span> sin almacenar datos personales.
+        </div>
+      `;
+
+      if (jsonError) {
+        parsedDetailsHtml = `
+          <div class="text-rose-400 mono">Error de sintaxis JSON: ${escapeHtml(jsonError)}</div>
+        `;
+      } else if (parsedJson) {
+        const keysCount = Object.keys(parsedJson).length;
+        const vinCount = Array.isArray(parsedJson.vin) ? parsedJson.vin.length : 'N/D en payload';
+        const voutCount = Array.isArray(parsedJson.vout) ? parsedJson.vout.length : 'N/D en payload';
+        parsedDetailsHtml = `
+          <div class="space-y-1.5 text-gray-300">
+            <div class="text-emerald-400 font-semibold">JSON parseado localmente (${keysCount} campos)</div>
+            <div class="mono text-[11px] text-gray-400">Entradas (vin): ${escapeHtml(String(vinCount))} · Salidas (vout): ${escapeHtml(String(voutCount))}</div>
+            <pre class="mono text-[11px] bg-obsidian-900 border border-obsidian-800 rounded-lg p-2.5 overflow-x-auto text-cyan-200 max-h-36">${escapeHtml(JSON.stringify(parsedJson, null, 2))}</pre>
+          </div>
+        `;
+      }
+
+      resultBox.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="mono text-gray-400 text-[11px]">DIAGNÓSTICO LOCAL</span>
+          ${txidBadge}
+        </div>
+        <div class="mono text-[11px] text-btc-300 break-all">
+          ${rawTxid ? escapeHtml(rawTxid) : '—'}
+        </div>
+        ${parsedDetailsHtml}
+      `;
+    }
+
+    /* ------------------------------------------------------------------- */
+    /* 4-LAYER INDEXER & MULTI-DOMAIN ROUTER                               */
+    /* ------------------------------------------------------------------- */
+    function selectIndexerLayer(layerNum) {
+      state.selectedLayer = layerNum;
+      for (let i = 1; i <= 4; i++) {
+        const tab = document.getElementById(`layerTab${i}`);
+        if (!tab) continue;
+        if (i === layerNum) {
+          tab.className = 'p-3 rounded-xl border text-left transition cursor-pointer bg-btc-500/15 border-btc-500 text-white';
+        } else {
+          tab.className = 'p-3 rounded-xl border text-left transition cursor-pointer bg-obsidian-850 border-obsidian-700 text-gray-300 hover:border-obsidian-600';
+        }
+      }
+
+      const info = LAYER_DETAILS[layerNum] || LAYER_DETAILS[1];
+      const panel = document.getElementById('layerDetailPanel');
+      panel.innerHTML = `
+        <div class="mono text-[11px] text-btc-400 font-bold">${escapeHtml(info.badge)}</div>
+        <h3 class="text-base font-bold text-white">${escapeHtml(info.title)}</h3>
+        <p class="text-xs text-gray-300 leading-relaxed">${escapeHtml(info.description)}</p>
+        <ul class="space-y-1.5 pt-1">
+          ${info.points.map(pt => `
+            <li class="text-xs text-gray-300 flex items-start gap-2">
+              <span class="text-emerald-400 font-bold mono">▸</span>
+              <span>${escapeHtml(pt)}</span>
+            </li>
+          `).join('')}
+        </ul>
+      `;
+    }
+
+    function selectDomainRoute(domain) {
+      state.selectedDomain = domain;
+      const selector = document.getElementById('domainSelector');
+      if (selector && selector.value !== domain) {
+        selector.value = domain;
+      }
+
+      const txid = (document.getElementById('txidInput')?.value || '1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475').trim();
+      const route = DOMAIN_ROUTES[domain] || DOMAIN_ROUTES['mempool.nesgesfinance.org'];
+      const output = document.getElementById('domainRouteOutput');
+
+      output.innerHTML = `
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <span class="text-btc-400 font-bold">https://${escapeHtml(domain)}${escapeHtml(route.target)}</span>
+          <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">${escapeHtml(route.status)}</span>
+        </div>
+        <div class="text-gray-400 text-[11px]">Clave de consulta: <span class="text-gray-200">${escapeHtml(txid || 'N/A')}</span></div>
+        <p class="text-xs text-gray-300 font-sans leading-relaxed pt-1">${escapeHtml(route.summary)}</p>
+      `;
+    }
+
+    /* ------------------------------------------------------------------- */
+    /* DETERMINISTIC SHA-256 + SVG + QR GENERATOR                          */
+    /* ------------------------------------------------------------------- */
+    async function computeSha256Hex(text) {
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const encoder = new TextEncoder();
+          const data = encoder.encode(text);
+          const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_) {
+        // Fallback below if subtle crypto is unavailable
+      }
+
+      // Deterministic fallback hash (64 hex chars)
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+        h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b) >>> 0;
+      }
+      const chunk = (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0'));
+      return (chunk + chunk.split('').reverse().join('')).repeat(2).slice(0, 64);
+    }
+
+    /**
+     * Generates a 21x21 QR-style matrix with finder patterns in the 3 corners
+     * and deterministic data modules derived from the SHA-256 hex digest.
+     */
+    function buildQrMatrix(hashHex, size = 21) {
+      const grid = Array.from({ length: size }, () => Array(size).fill(false));
+
+      const drawFinder = (top, left) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = top + r;
+            const cc = left + c;
+            if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+            const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+            const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            const isQuiet = r === -1 || r === 7 || c === -1 || c === 7;
+            grid[rr][cc] = isQuiet ? false : (isBorder || isCenter);
+          }
+        }
+      };
+
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      // Timing pattern on row 6 and col 6
+      for (let i = 8; i < size - 8; i++) {
+        grid[6][i] = i % 2 === 0;
+        grid[i][6] = i % 2 === 0;
+      }
+
+      // Fill remaining modules deterministically from hash
+      let bitIndex = 0;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const inTopLeft = r < 8 && c < 8;
+          const inTopRight = r < 8 && c >= size - 8;
+          const inBottomLeft = r >= size - 8 && c < 8;
+          const onTiming = r === 6 || c === 6;
+          if (inTopLeft || inTopRight || inBottomLeft || onTiming) continue;
+
+          const hexChar = hashHex[(bitIndex * 3) % hashHex.length];
+          const nibble = parseInt(hexChar, 16);
+          grid[r][c] = ((nibble + r + c + bitIndex) & 1) === 1;
+          bitIndex++;
+        }
+      }
+
+      return grid;
+    }
+
+    async function generateSvgQrInscription() {
+      const category = document.getElementById('inscriptionCategory').value;
+      const entity = (document.getElementById('inscriptionEntity').value || 'NESGES-RECORD').trim();
+      const uri = (document.getElementById('inscriptionTargetUri').value || 'https://nesgesfinance.org').trim();
+      const payload = (document.getElementById('inscriptionPayloadData').value || '').trim();
+
+      const canonicalString = `${category}|${entity}|${uri}|${payload}`;
+      const sha256 = await computeSha256Hex(canonicalString);
+      state.currentHash = sha256;
+      document.getElementById('computedInscriptionHash').textContent = sha256;
+
+      const matrix = buildQrMatrix(sha256, 21);
+      const modulePx = 6;
+      const qrSize = matrix.length * modulePx;
+      const qrOffsetX = 94;
+      const qrOffsetY = 74;
+
+      let qrRects = '';
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (matrix[r][c]) {
+            const x = qrOffsetX + c * modulePx;
+            const y = qrOffsetY + r * modulePx;
+            qrRects += `<rect x="${x}" y="${y}" width="${modulePx}" height="${modulePx}" fill="#07080b"/>`;
+          }
+        }
+      }
+
+      const shortHash = `${sha256.slice(0, 12)}...${sha256.slice(-12)}`;
+      const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 265" width="320" height="265" role="img" aria-label="Inscripción SVG NESGES Finance con QR">
+  <rect width="320" height="265" rx="16" fill="#0c0e14" stroke="#F7931A" stroke-width="2"/>
+  <rect x="14" y="14" width="292" height="42" rx="10" fill="#141822"/>
+  <text x="24" y="33" fill="#F7931A" font-family="monospace" font-size="11" font-weight="bold">NESGES FINANCE · SVG + QR</text>
+  <text x="24" y="47" fill="#9ca3af" font-family="monospace" font-size="9">${escapeXml(category)}</text>
+  <rect x="${qrOffsetX - 8}" y="${qrOffsetY - 8}" width="${qrSize + 16}" height="${qrSize + 16}" rx="10" fill="#ffffff"/>
+  ${qrRects}
+  <text x="160" y="218" text-anchor="middle" fill="#f3f4f6" font-family="monospace" font-size="10" font-weight="bold">${escapeXml(entity.slice(0, 32))}</text>
+  <text x="160" y="234" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="9">SHA256: ${escapeXml(shortHash)}</text>
+  <text x="160" y="249" text-anchor="middle" fill="#67e8f9" font-family="monospace" font-size="8">${escapeXml(uri.slice(0, 44))}</text>
+</svg>`;
+
+      state.currentSvg = svgMarkup;
+      document.getElementById('svgPreviewContainer').innerHTML = svgMarkup;
+      document.getElementById('rawSvgOutput').value = svgMarkup;
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (!text) return;
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'absolute';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempArea);
+        showToast(successMsg);
+      } catch (_) {
+        showToast('No se pudo copiar automáticamente.');
+      }
+    }
+
+    function copyComputedHash() {
+      copyTextToClipboard(state.currentHash, 'Hash SHA-256 copiado al portapapeles.');
+    }
+
+    function copySvgCode() {
+      copyTextToClipboard(state.currentSvg, 'Código SVG de inscripción copiado.');
+    }
+
+    function downloadSvgFile() {
+      if (!state.currentSvg) return;
+      const blob = new Blob([state.currentSvg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `nesges-inscription-${state.currentHash.slice(0, 10) || 'svg'}.svg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Archivo .SVG descargado.');
+    }
+
+    function syncHashToNotary() {
+      if (!state.currentHash) return;
+      document.getElementById('certHashInput').value = state.currentHash;
+      const entity = document.getElementById('inscriptionEntity').value.trim();
+      if (entity) {
+        document.getElementById('certAssetIdInput').value = entity;
+      }
+      updateNotaryCertificate();
+      jumpToSection('notary-module');
+      showToast('Hash SHA-256 transferido al Certificado Notarial.');
+    }
+
+    /* ------------------------------------------------------------------- */
+    /* NOTARY CERTIFICATE RENDERER                                         */
+    /* ------------------------------------------------------------------- */
+    function updateNotaryCertificate() {
+      document.getElementById('outCertSerial').textContent =
+        (document.getElementById('certSerialInput').value || 'NGF-SCRIP-0001').trim();
+      const blk = (document.getElementById('certBlockInput').value || '0').trim();
+      document.getElementById('outCertBlock').textContent = blk.startsWith('#') ? blk : `#${blk}`;
+      document.getElementById('outCertSpv').textContent =
+        (document.getElementById('certSpvInput').value || 'SPV Soberano').trim();
+      document.getElementById('outCertAssetId').textContent =
+        (document.getElementById('certAssetIdInput').value || 'ID-ACTIVO').trim();
+      document.getElementById('outCertTxid').textContent =
+        (document.getElementById('certTxidInput').value || '—').trim();
+      document.getElementById('outCertHash').textContent =
+        (document.getElementById('certHashInput').value || '—').trim();
+      document.getElementById('outCertScope').textContent =
+        (document.getElementById('certScopeInput').value || '').trim();
+    }
+
+    /* ------------------------------------------------------------------- */
+    /* ESCAPE HELPERS & TELEMETRY LOOP                                     */
+    /* ------------------------------------------------------------------- */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function startTelemetryLoop() {
+      setInterval(() => {
+        if (!state.telemetryRunning) return;
+        const delta = Math.floor(Math.random() * 19) - 8;
+        state.mempoolCount = Math.max(12000, state.mempoolCount + delta);
+        if (Math.random() < 0.14) {
+          state.blockHeight += 1;
+        }
+        const blkEl = document.getElementById('simBlockHeight');
+        const memEl = document.getElementById('simMempoolCount');
+        if (blkEl) blkEl.textContent = state.blockHeight.toLocaleString('es-ES');
+        if (memEl) memEl.textContent = state.mempoolCount.toLocaleString('es-ES');
+      }, 3500);
+    }
+
+    /* ------------------------------------------------------------------- */
+    /* INITIALIZATION                                                      */
+    /* ------------------------------------------------------------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      updateCollateralModel();
+      inspectCurrentTxid();
+      selectIndexerLayer(1);
+      selectDomainRoute(state.selectedDomain);
+      generateSvgQrInscription();
+      updateNotaryCertificate();
+      startTelemetryLoop();
+    });
+  </script>
+</body>
+</html>
