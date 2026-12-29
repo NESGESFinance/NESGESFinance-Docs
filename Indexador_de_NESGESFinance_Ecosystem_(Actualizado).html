@@ -1,0 +1,2370 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="aurora">
+  <title>Indexador de NESGESFinance Ecosystem — Arquitectura Bitcoin L1/L2 y Modelo de Tres Activos</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Aurora Style Tokens */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+
+      /* 2. Brand & Semantic Tokens */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --warning-tint: color-mix(in srgb, var(--warning) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --focus: #63c7d6;
+
+      --brand-gold-light: #f7dc88;
+      --brand-gold: #d9a441;
+      --brand-gold-dark: #8c6218;
+      --brand-silver-light: #f0f4f7;
+      --brand-silver: #a8b7bf;
+      --brand-silver-dark: #4f5e66;
+      --brand-crimson: #d93848;
+      --brand-crimson-dark: #7a1622;
+      --brand-cyan: #58d5e8;
+      --brand-magenta: #d95ba8;
+      --brand-obsidian: #0d1316;
+      --brand-obsidian-2: #182328;
+
+      /* 3. Narrative Type Scale */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.65rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.35rem);
+      --subhead-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.4rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* 4. Spacing Scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* 5. Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus Rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    h1 { font-size: var(--display-size); line-height: 1.08; }
+    h2 { font-size: var(--headline-size); line-height: 1.14; }
+    h3 { font-size: var(--subhead-size); line-height: 1.25; }
+
+    p { margin: 0 0 var(--space-md); max-width: 68ch; color: var(--on-surface); }
+    p:last-child { margin-bottom: 0; }
+
+    .muted { color: var(--on-surface-variant); }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .mono {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    code, .code-pill {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 0.12rem 0.42rem;
+      color: var(--on-primary-container);
+      word-break: break-all;
+    }
+
+    /* Surfaces & Panels */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    /* Navigation Rail (In-Page Jump Links) */
+    .toc-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-md) 0;
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+    }
+    .toc-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .toc-link:hover {
+      color: var(--primary);
+      background-color: var(--cyan-tint);
+      border-color: var(--outline);
+    }
+
+    /* Status Chips */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: 0.2rem var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+    }
+    .status-chip.is-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .status-chip.is-warning {
+      background: var(--warning-tint);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+    }
+    .status-chip.is-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 40%, transparent);
+    }
+
+    /* Hero & KPI Strip */
+    .hero-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .hero-supervision {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+    .hero-lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+      line-height: 1.55;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .metric-tile {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .metric-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.35rem, 1.15rem + 0.7vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    /* Official Logos Showcase */
+    .brand-showcase {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .logo-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .logo-frame {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 190px;
+    }
+
+    /* Callout Banners */
+    .editorial-notice {
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-left: 3px solid var(--warning);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .editorial-notice.is-danger {
+      border-left-color: var(--error);
+    }
+    .editorial-notice.is-primary {
+      border-left-color: var(--primary);
+    }
+
+    /* Sections */
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--hairline);
+    }
+    .section-header {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Adaptive Grids */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-grid-equal {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    /* Interactive Buttons & Controls */
+    .btn {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      border: var(--hairline-strong);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+      border-color: var(--primary);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .tab-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-pill:hover {
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .tab-pill.is-active {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+    .input-control, .select-control, .textarea-control {
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: 0.6rem var(--space-md);
+      min-height: 44px;
+      width: 100%;
+    }
+    .select-control {
+      padding-right: 2.25rem;
+    }
+    .textarea-control {
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      min-height: 150px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .range-control {
+      width: 100%;
+      accent-color: var(--primary);
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      background: var(--surface-container-low);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      padding: var(--space-md);
+      border-bottom: var(--hairline-strong);
+      background: var(--surface-container);
+    }
+    td {
+      padding: var(--space-md);
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    tr:last-child td { border-bottom: none; }
+    .num-col { text-align: right; font-family: var(--font-label); font-variant-numeric: tabular-nums; }
+
+    /* Interactive 5-Layer Stack & 5-Stage Trust Cards */
+    .stack-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .stack-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 52px;
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .stack-btn:hover { background: var(--surface-container); border-color: var(--outline); }
+    .stack-btn.is-active {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+
+    /* Asset Cards */
+    .asset-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: space-between;
+    }
+    .asset-card.is-selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    /* Chart Container */
+    .chart-box {
+      position: relative;
+      min-height: 320px;
+      width: 100%;
+    }
+
+    /* Stepper / Launchpad 8 Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .step-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      text-align: left;
+      cursor: pointer;
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      min-height: 44px;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-card:hover { border-color: var(--outline); background: var(--surface-container); }
+    .step-card.is-done {
+      border-color: color-mix(in srgb, var(--tertiary) 55%, transparent);
+      background: var(--sage-tint);
+    }
+    .step-card.is-current {
+      border-color: var(--primary);
+      background: var(--cyan-tint);
+    }
+
+    /* Inline Feedback Message */
+    .inline-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      min-height: 1.25rem;
+    }
+
+    /* Details / Progressive Disclosure */
+    details.panel-disclosure {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    details.panel-disclosure summary {
+      cursor: pointer;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      color: var(--primary);
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: var(--hairline-strong);
+      padding-top: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .brand-showcase,
+      .split-grid,
+      .split-grid-equal {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .panel, .asset-card, .logo-card {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- ENCABEZADO EDITORIAL -->
+    <header class="hero-block">
+      <div class="hero-supervision">
+        Infraestructura Bitcoin L1/L2 · Dirección y Supervisión: Joan Santiago Ramírez Almeida · Actualización Diciembre 2026
+      </div>
+      <h1>Indexador de NESGESFinance Ecosystem: Arquitectura Multiprotocolo y Modelo de Tres Activos</h1>
+      <p class="hero-lede">
+        Plataforma de ingeniería legal-tech sobre Bitcoin Mainnet y Capa 2 bajo el posicionamiento «Tokenización con Propósito», el mandato estatutario de Beneficio e Interés Colectivo (B.I.C.) y el lema institucional «Y a tu prójimo como a ti mismo». Orquesta utilidad técnica (NGF•BTC•AM), respaldo patrimonial por proyecto SPV (NGF$1) y liquidez multicapa L2/SWAP/EVM (NGF$).
+      </p>
+
+      <nav class="toc-nav" aria-label="Navegación de secciones">
+        <a class="toc-link" href="#identidad">Identidad y Activos</a>
+        <a class="toc-link" href="#coherencia">Coherencia Ontológica</a>
+        <a class="toc-link" href="#swap-l2">L2 y Swap NGF$</a>
+        <a class="toc-link" href="#modulos-indexador">Indexador y Módulos</a>
+        <a class="toc-link" href="#kyc-markdown">KYC Mempool y .md</a>
+        <a class="toc-link" href="#launchpad-spv">Launchpad y SPVs</a>
+        <a class="toc-link" href="#gobernanza-custodia">Gobernanza y Multisig 3/5</a>
+      </nav>
+
+      <!-- MÉTRICAS PRINCIPALES -->
+      <div class="kpi-grid">
+        <div class="metric-tile">
+          <span class="data-label">NGF•BTC•AM · Rune #208,645</span>
+          <span class="metric-value">5,930,000,000</span>
+          <span class="metric-delta">0 decimales · Único Utility Token («La Llave»)</span>
+        </div>
+        <div class="metric-tile">
+          <span class="data-label">NGF$1 · BRC-20 #128277089</span>
+          <span class="metric-value">593,000,000</span>
+          <span class="metric-delta">18 decimales · self_mint: true · Security SPV</span>
+        </div>
+        <div class="metric-tile">
+          <span class="data-label">NGF$ · BRC-20 #128277099</span>
+          <span class="metric-value">5,930,000,000</span>
+          <span class="metric-delta">18 decimales · L2 / Lightning / Swap / EVM</span>
+        </div>
+        <div class="metric-tile">
+          <span class="data-label">Ingeniería Abierta &amp; Blindaje</span>
+          <span class="metric-value">61 Repositorios</span>
+          <span class="metric-delta">5 Capas · 7 Fases RWA · 3 Verticales SPV</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- IDENTIDAD OFICIAL Y LOGOTIPOS -->
+    <section id="identidad" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Signos Visuales Oficiales y Regla Regulatoria Invariable</span>
+        <h2>Emblemas del Ecosistema y Delimitación Estricta de Utilidad</h2>
+      </div>
+
+      <div class="brand-showcase">
+        <!-- Logotipo Oficial NESGESFinance Ecosystem -->
+        <div class="logo-card">
+          <div>
+            <span class="data-label">Logotipo Oficial · Marca Institucional</span>
+            <h3>NESGESFinance Ecosystem SASLLC</h3>
+          </div>
+          <div class="logo-frame">
+            <svg width="360" height="170" viewBox="0 0 360 170" role="img" aria-label="Logotipo oficial de NESGESFinance Ecosystem: isotipo 3D del infinito dorado, plata y rojo carmesí entrelazado con la B dorada de Bitcoin enmarcando el distintivo NGF•BTC•AM y el lema Tokenización con Propósito" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gradGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--brand-gold-light)"/>
+                  <stop offset="50%" stop-color="var(--brand-gold)"/>
+                  <stop offset="100%" stop-color="var(--brand-gold-dark)"/>
+                </linearGradient>
+                <linearGradient id="gradSilver" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="var(--brand-silver-dark)"/>
+                  <stop offset="50%" stop-color="var(--brand-silver-light)"/>
+                  <stop offset="100%" stop-color="var(--brand-silver)"/>
+                </linearGradient>
+                <linearGradient id="gradCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--brand-crimson)"/>
+                  <stop offset="100%" stop-color="var(--brand-crimson-dark)"/>
+                </linearGradient>
+                <radialGradient id="haloCyan" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="var(--brand-cyan)" stop-opacity="0.35"/>
+                  <stop offset="100%" stop-color="var(--brand-cyan)" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <!-- Fondo sutil orbital -->
+              <circle cx="180" cy="68" r="64" fill="url(#haloCyan)"/>
+              <!-- Lazo Infinito 3D (Plata, Dorado y Carmesí) -->
+              <path d="M 102 68 C 102 36, 148 36, 180 68 C 212 100, 258 100, 258 68 C 258 36, 212 36, 180 68 C 148 100, 102 100, 102 68 Z" fill="none" stroke="url(#gradSilver)" stroke-width="11" stroke-linecap="round"/>
+              <path d="M 102 68 C 102 36, 148 36, 180 68 C 212 100, 258 100, 258 68" fill="none" stroke="url(#gradGold)" stroke-width="6" stroke-linecap="round"/>
+              <path d="M 258 68 C 258 36, 212 36, 180 68 C 148 100, 102 100, 102 68" fill="none" stroke="url(#gradCrimson)" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- B Dorada de Bitcoin detrás del núcleo -->
+              <text x="180" y="84" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-weight="700" font-size="62" fill="url(#gradGold)">&#8383;</text>
+              <!-- Marco central cuadrado del distintivo -->
+              <rect x="155" y="43" width="50" height="50" rx="8" fill="var(--brand-obsidian)" stroke="url(#gradSilver)" stroke-width="2.5"/>
+              <rect x="158" y="46" width="44" height="44" rx="6" fill="none" stroke="var(--brand-cyan)" stroke-width="1" stroke-opacity="0.75"/>
+              <text x="180" y="64" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="600" font-size="9.5" fill="var(--brand-silver-light)">NGF</text>
+              <text x="180" y="75" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="600" font-size="8.5" fill="var(--brand-cyan)">BTC•AM</text>
+              <!-- Firma Institucional y Lema -->
+              <text x="180" y="132" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-weight="700" font-size="14.5" letter-spacing="1.2" fill="var(--on-surface)">NESGESFinance <tspan fill="url(#gradGold)">ECOSYSTEM SASLLC</tspan></text>
+              <text x="180" y="152" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="500" font-size="10.5" letter-spacing="2" fill="var(--brand-silver)">TOKENIZACIÓN CON PROPÓSITO</text>
+            </svg>
+          </div>
+          <p class="muted">
+            Isotipo del infinito en dorado, plata y rojo carmesí entrelazado con la «B» dorada de Bitcoin, enmarcando el núcleo técnico bajo la firma dual Ecuador B.I.C. / EE. UU. LLC.
+          </p>
+        </div>
+
+        <!-- Logotipo Oficial NGF•BTC•AM -->
+        <div class="logo-card">
+          <div>
+            <span class="data-label">Logotipo Oficial · Utility Token («La Llave»)</span>
+            <h3>Emblema Metálico NGF•BTC•AM</h3>
+          </div>
+          <div class="logo-frame">
+            <svg width="240" height="170" viewBox="0 0 240 170" role="img" aria-label="Logotipo oficial de NGF•BTC•AM: emblema cuadrado metálico negro y plata con acentos cian y magenta superpuesto sobre la B dorada de Bitcoin" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="badgePlate" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--brand-obsidian-2)"/>
+                  <stop offset="100%" stop-color="var(--brand-obsidian)"/>
+                </linearGradient>
+                <linearGradient id="cyanMagenta" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--brand-cyan)"/>
+                  <stop offset="100%" stop-color="var(--brand-magenta)"/>
+                </linearGradient>
+              </defs>
+              <!-- B Dorada de Bitcoin detrás del emblema -->
+              <text x="120" y="114" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-weight="700" font-size="118" fill="url(#gradGold)" fill-opacity="0.9">&#8383;</text>
+              <!-- Emblema cuadrado metálico negro y plata con bisel cian/magenta -->
+              <rect x="64" y="28" width="112" height="112" rx="16" fill="url(#badgePlate)" stroke="url(#gradSilver)" stroke-width="3.5"/>
+              <rect x="70" y="34" width="100" height="100" rx="12" fill="none" stroke="url(#cyanMagenta)" stroke-width="2"/>
+              <!-- Destellos cian y magenta -->
+              <circle cx="78" cy="42" r="3" fill="var(--brand-cyan)"/>
+              <circle cx="162" cy="126" r="3" fill="var(--brand-magenta)"/>
+              <!-- Tipografía metálica del emblema -->
+              <text x="120" y="75" text-anchor="middle" font-family="Instrument Sans, sans-serif" font-weight="700" font-size="22" letter-spacing="1.5" fill="var(--brand-silver-light)">NGF</text>
+              <line x1="86" y1="84" x2="154" y2="84" stroke="url(#cyanMagenta)" stroke-width="1.5"/>
+              <text x="120" y="106" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="600" font-size="15" letter-spacing="1" fill="var(--brand-cyan)">BTC•AM</text>
+              <text x="120" y="124" text-anchor="middle" font-family="Geist Mono, monospace" font-weight="500" font-size="8.5" letter-spacing="1.4" fill="var(--brand-magenta)">RUNE #208,645</text>
+            </svg>
+          </div>
+          <p class="muted">
+            Emblema cuadrado metálico negro y plata con acentos cian y magenta sobre la «B» dorada de Bitcoin. Identifica exclusivamente la llave técnica de acceso al Indexador.
+          </p>
+        </div>
+      </div>
+
+      <!-- Aviso Editorial Invariable -->
+      <div class="editorial-notice" role="note" aria-label="Aviso Editorial y Regulatorio">
+        <span class="data-label">Regla Editorial y Regulatoria Invariable</span>
+        <p>
+          <strong>NGF•BTC•AM NO es un security</strong> (valor negociable), acción, título de deuda, dividendo ni promesa de rentabilidad o liquidez. Se comunica estrictamente como instrumento técnico de utilidad, coordinación, fondeo obligatorio de billetera dentro del Indexador y voto consultivo general. Los derechos económicos sobre activos reales pertenecen exclusivamente al perímetro regulado de cada SPV mediante el Security Token <strong>NGF$1</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- MODELO DEFINITIVO DE TRES ACTIVOS -->
+    <section id="tres-activos" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Despliegues Verificados On-Chain · Emisor Taproot bc1ptur3s5amrqcn93r8k9rhrdjm5fmvukgdt63tjjgxrvkwmyqswqcsjy3q99</span>
+        <h2>El Modelo Definitivo de Tres Activos Especializados en Bitcoin</h2>
+        <p class="muted">
+          Las inscripciones verificadas en diciembre de 2026 consolidan la evolución desde el esquema previo hacia tres activos con roles funcionales estrictamente delimitados alrededor del Indexador de NESGESFinance. Seleccione un activo para inspeccionar sus parámetros y JSON verificados.
+        </p>
+      </div>
+
+      <div class="card-grid" id="asset-cards-container">
+        <article class="asset-card is-selected" id="card-asset-utility">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+              <span class="status-chip is-cyan">Utility Token · La Llave</span>
+              <span class="mono muted" style="font-size:var(--label-size);">Rune #208,645</span>
+            </div>
+            <h3>NGF•BTC•AM</h3>
+            <p class="muted" style="margin-top:var(--space-xs);">
+              Único token de utilidad. Desbloquea el acceso al Indexador de NESGESFinance, habilita el fondeo obligatorio de wallet en plataforma y otorga voto consultivo general en NGFSystem.
+            </p>
+          </div>
+          <div class="well">
+            <span class="data-label">Suministro Fijo · 0 Decimales</span>
+            <div class="mono" style="font-size:1.15rem; font-weight:600; color:var(--primary);">5,930,000,000</div>
+            <span class="muted" style="font-size:0.85rem;">100% premine · No mintable · No burnable · Bloque 923,867</span>
+          </div>
+          <button type="button" class="btn" onclick="selectAssetDetail('utility')">Inspeccionar parámetros on-chain</button>
+        </article>
+
+        <article class="asset-card" id="card-asset-security">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+              <span class="status-chip">Security Token · Respaldo SPV</span>
+              <span class="mono muted" style="font-size:var(--label-size);">BRC-20 #128277089</span>
+            </div>
+            <h3>NGF$1</h3>
+            <p class="muted" style="margin-top:var(--space-xs);">
+              Security Token que cumple el respaldo de valor vinculado a cada Ordinal de proyecto RWA tokenizado dentro de su respectivo SPV. Protegido nativamente con <code>self_mint: true</code>.
+            </p>
+          </div>
+          <div class="well">
+            <span class="data-label">Suministro Máximo · 18 Decimales</span>
+            <div class="mono" style="font-size:1.15rem; font-weight:600; color:var(--tertiary);">593,000,000</div>
+            <span class="muted" style="font-size:0.85rem;">self_mint: true · Voto vinculante SPV · Bloque 980,729</span>
+          </div>
+          <button type="button" class="btn" onclick="selectAssetDetail('security')">Inspeccionar parámetros on-chain</button>
+        </article>
+
+        <article class="asset-card" id="card-asset-liquidity">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+              <span class="status-chip is-warning">L2 / Swap / EVM · Alta Circulación</span>
+              <span class="mono muted" style="font-size:var(--label-size);">BRC-20 #128277099</span>
+            </div>
+            <h3>NGF$</h3>
+            <p class="muted" style="margin-top:var(--space-xs);">
+              Por su mayor cantidad (5,930 millones), es el activo que se despliega en L2, Taproot Assets, Lightning Network, SWAP con stablecoins y BTC (pares NGF$/OUSD, NGF$/USD1, NGF$/BTC) e interoperabilidad EVM/Wrap.
+            </p>
+          </div>
+          <div class="well">
+            <span class="data-label">Suministro Máximo · 18 Decimales</span>
+            <div class="mono" style="font-size:1.15rem; font-weight:600; color:var(--warning);">5,930,000,000</div>
+            <span class="muted" style="font-size:0.85rem;">Taproot Assets · Lightning · EVM/Wrap · Bloque 980,730</span>
+          </div>
+          <button type="button" class="btn" onclick="selectAssetDetail('liquidity')">Inspeccionar parámetros on-chain</button>
+        </article>
+      </div>
+
+      <!-- Inspector Técnico del Activo Seleccionado -->
+      <div class="split-grid">
+        <div class="panel" id="asset-inspector-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-md);">
+            <div>
+              <span class="data-label" id="inspector-badge">Ficha Verificada On-Chain</span>
+              <h3 id="inspector-title">NGF•BTC•AM — Rune #208,645 (ID 923867:120)</h3>
+            </div>
+            <button type="button" class="btn" onclick="copyCurrentAssetId()">Copiar ID / TXID</button>
+          </div>
+          <p id="inspector-desc" class="muted"></p>
+          <div class="well" style="margin-top:var(--space-md);">
+            <span class="data-label">Registro Verificado / Payload JSON</span>
+            <pre class="mono" id="inspector-json" style="margin:var(--space-xs) 0 0; white-space:pre-wrap; word-break:break-word; font-size:0.84rem; color:var(--on-primary-container);"></pre>
+          </div>
+          <div class="inline-feedback" id="asset-copy-feedback" aria-live="polite" style="margin-top:var(--space-sm);"></div>
+        </div>
+
+        <!-- Gráfico Tokenómica NGF•BTC•AM (v5.0) -->
+        <div class="panel">
+          <span class="data-label">Tokenómica Declarada v5.0 · 8 Tramos</span>
+          <h3 style="margin-bottom:var(--space-xs);">Distribución de NGF•BTC•AM (5,930 M)</h3>
+          <p class="muted" style="font-size:0.9rem; margin-bottom:var(--space-md);">
+            Suministro fijo e inalterable. La Reserva Estratégica (30%) opera bajo bloqueo (vesting) a 3 años para estabilidad técnica del ecosistema.
+          </p>
+          <div class="chart-box" style="min-height: 300px;">
+            <canvas id="tokenomicsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COHERENCIA ONTOLÓGICA Y ARQUITECTURA DE 5 CAPAS -->
+    <section id="coherencia" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Tesis Doctrinal y Blindaje Estructural</span>
+        <h2>Coherencia Ontológica y Arquitectura de Cinco Capas sin Contagio</h2>
+        <p class="muted">
+          Ningún registro digital crea valor económico de la nada: la existencia física comprobable, la auditoría técnica y el respaldo societario preceden y condicionan cada inscripción sobre el modelo UTXO y Proof-of-Work de Bitcoin Mainnet.
+        </p>
+      </div>
+
+      <!-- Matriz de Fricciones RWA -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fricción del Mercado RWA</th>
+              <th>Riesgo en Modelos Convencionales</th>
+              <th>Resolución en NESGESFinance Ecosystem</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Opacidad y asimetría de información</strong></td>
+              <td class="muted">Registros digitales sin respaldo físico auditable ni trazabilidad continua de obra o producción.</td>
+              <td><strong>Coherencia Ontológica (Estructura Ex Ante):</strong> Correspondencia indivisible entre el expediente físico auditado off-chain y su hash SHA-256 anclado en Bitcoin L1.</td>
+            </tr>
+            <tr>
+              <td><strong>Fragilidad de contratos externos</strong></td>
+              <td class="muted">Máquinas virtuales complejas (EVM) en capa base y puentes vulnerables con vectores de reentrada.</td>
+              <td><strong>Anclaje Nativo Bitcoin L1/L2:</strong> Modelo UTXO y Proof-of-Work (&gt;15 años, 99,98% disponibilidad), reservando EVM/Wrap solo al Indexador y liquidez de <strong>NGF$</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong>Desconexión jurídica y contagio</strong></td>
+              <td class="muted">Tokens indiferenciados desconectados de vehículos legales reales, generando ambigüedad regulatoria y riesgo cruzado.</td>
+              <td><strong>Gobernanza Dual + SPVs Aislados:</strong> S.A.S. B.I.C. (Ecuador) + S.A.S. LLC (EE. UU.), separación estricta en 3 activos y encapsulamiento en SPVs independientes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Explorador Interactivo de las 5 Capas -->
+      <div class="split-grid">
+        <div class="panel">
+          <span class="data-label">Arquitectura de Blindaje · Seleccione una Capa</span>
+          <h3 style="margin-bottom:var(--space-md);">Las Cinco Capas de Protección de Riesgo</h3>
+          <div class="stack-list" id="layers-list">
+            <button type="button" class="stack-btn is-active" onclick="selectLayer(1)" id="layer-btn-1">
+              <span><strong>Capa 1 · Institucional Dual</strong> — Ecuador B.I.C. &amp; Nuevo México LLC</span>
+              <span class="mono" style="color:var(--primary);">01</span>
+            </button>
+            <button type="button" class="stack-btn" onclick="selectLayer(2)" id="layer-btn-2">
+              <span><strong>Capa 2 · Tecnológica Base</strong> — Bitcoin L1/L2 &amp; Indexador</span>
+              <span class="mono" style="color:var(--primary);">02</span>
+            </button>
+            <button type="button" class="stack-btn" onclick="selectLayer(3)" id="layer-btn-3">
+              <span><strong>Capa 3 · Modelo de Tres Activos</strong> — NGF•BTC•AM, NGF$1, NGF$</span>
+              <span class="mono" style="color:var(--primary);">03</span>
+            </button>
+            <button type="button" class="stack-btn" onclick="selectLayer(4)" id="layer-btn-4">
+              <span><strong>Capa 4 · Proyectos (SPVs)</strong> — LLCs Independientes Aisladas</span>
+              <span class="mono" style="color:var(--primary);">04</span>
+            </button>
+            <button type="button" class="stack-btn" onclick="selectLayer(5)" id="layer-btn-5">
+              <span><strong>Capa 5 · Gobernanza NGFSystem</strong> — Consultiva, Vinculante y DAO</span>
+              <span class="mono" style="color:var(--primary);">05</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel" id="layer-detail-panel">
+          <span class="data-label" id="layer-detail-tag">Capa 01 · Respaldo Societario</span>
+          <h3 id="layer-detail-title" style="margin-bottom:var(--space-sm);">Capa 1 · Institucional Dual Transfronteriza</h3>
+          <p id="layer-detail-body" class="muted"></p>
+          <div class="well" style="margin-top:var(--space-md);">
+            <span class="data-label">Componentes Vigentes y Regla Invariante</span>
+            <p id="layer-detail-components" style="margin-top:var(--space-xs); font-size:0.9375rem;"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DESPLIEGUE L2, SWAP E INTEROPERABILIDAD DE NGF$ -->
+    <section id="swap-l2" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Liquidez Multicapa · BRC-20 #128277099 (5,930,000,000 NGF$)</span>
+        <h2>Despliegue de NGF$ en Taproot Assets, Lightning Network, Swap y EVM/Wrap</h2>
+        <p class="muted">
+          Gracias a su suministro de 5,930 millones de unidades con 18 decimales, <strong>NGF$</strong> es el activo operativo diseñado para circular en Capa 2, libros de órdenes PSBT y módulos BRC-20 Swap (pares <code>NGF$/OUSD</code>, <code>NGF$/USD1</code> y <code>NGF$/BTC</code>), además de puentes EVM/Wrap compatibles, sin alterar la emisión fija de <strong>NGF•BTC•AM</strong> en L1.
+        </p>
+      </div>
+
+      <div class="panel">
+        <div class="controls-row" style="margin-bottom:var(--space-lg);">
+          <div class="field-group">
+            <label class="field-label" for="swap-pair-select">Par de Intercambio NGF$</label>
+            <select id="swap-pair-select" class="select-control" onchange="updateSwapSimulation()">
+              <option value="OUSD">NGF$ / OUSD (Stablecoin)</option>
+              <option value="USD1">NGF$ / USD1 (Stablecoin)</option>
+              <option value="BTC">NGF$ / BTC (Par Nativo Bitcoin)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="swap-rail-select">Capa y Protocolo de Ejecución</label>
+            <select id="swap-rail-select" class="select-control" onchange="updateSwapSimulation()">
+              <option value="l2">Capa 2 · Lightning Network &amp; Taproot Assets</option>
+              <option value="l1">Capa 1 · PSBT (UniSat / OKX) &amp; PizzaSwap</option>
+              <option value="evm">EVM / Wrap · MerlinSwap / bitCow / Macaron / BVM</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="swap-amount-input">Cantidad de NGF$ a Simular</label>
+            <input type="number" id="swap-amount-input" class="input-control" value="25000" min="100" max="50000000" step="100" oninput="updateSwapSimulation()">
+          </div>
+        </div>
+
+        <div class="card-grid">
+          <div class="well">
+            <span class="data-label">Equivalencia Estimada de Referencia</span>
+            <div class="mono" id="swap-output-value" style="font-size:1.35rem; font-weight:600; color:var(--primary); margin-top:var(--space-xs);">25,000.00 OUSD</div>
+            <p class="muted" id="swap-rate-note" style="font-size:0.85rem; margin-top:var(--space-xs);">Paridad de simulación operativa 1:1 frente a stablecoins en entorno L2/EVM.</p>
+          </div>
+          <div class="well">
+            <span class="data-label">Latencia y Mecánica de Red</span>
+            <div class="mono" id="swap-fee-value" style="font-size:1.15rem; font-weight:600; color:var(--tertiary); margin-top:var(--space-xs);">&lt; 1 seg · &lt; $0.01 USD</div>
+            <p class="muted" id="swap-rail-note" style="font-size:0.85rem; margin-top:var(--space-xs);">Canales Taproot Assets sobre Lightning Network sin congestión en capa base.</p>
+          </div>
+          <div class="well">
+            <span class="data-label">Control Contable &amp; Registro Fiscal (SRI)</span>
+            <p id="swap-control-note" style="font-size:0.88rem; margin-top:var(--space-xs);">
+              Dado que el despliegue de NGF$ (#128277099) no incluye <code>self_mint: true</code>, el Indexador valida asignaciones auditadas desde tesorería. Para Ecuador, registre valor USD, capital y fees para el SRI.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INDEXADOR DE NESGESFINANCE Y MÓDULOS CORE -->
+    <section id="modulos-indexador" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Orquestación Multiprotocolo · 61 Repositorios en Rust, TypeScript, Python y Prisma</span>
+        <h2>El Indexador de NESGESFinance y sus Cuatro Módulos de Ingeniería</h2>
+        <p class="muted">
+          Desbloqueado exclusivamente con <strong>NGF•BTC•AM</strong>, el Indexador unifica Ordinals, Runes, BRC-20, Lightning Network, Taproot Assets, EVM y Wrap. Sus cuatro módulos principales operan sobre nodos propios de Bitcoin Core (RPC/ZMQ) y Esplora REST API.
+        </p>
+      </div>
+
+      <!-- Módulos Core -->
+      <div class="card-grid">
+        <article class="panel">
+          <span class="status-chip is-cyan">Motor Determinista</span>
+          <h3 style="margin-top:var(--space-sm);">NESGESFinanceTrust</h3>
+          <p class="muted" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+            Backend en TypeScript conectado a Bitcoin Core (RPC/ZMQ) y Esplora. Ejecuta un ciclo del dato de 5 etapas determinísticas con caché de alta velocidad en Redis y persistencia relacional en MariaDB desde el bloque génesis.
+          </p>
+        </article>
+        <article class="panel">
+          <span class="status-chip">Orquestación v5.5.0</span>
+          <h3 style="margin-top:var(--space-sm);">UASI-v5</h3>
+          <p class="muted" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+            Capa de orquestación y APIs fiduciarias RESTful (<code>/api/v5/...</code>) respaldadas por WebSockets para sincronización en tiempo real entre subyacentes, SPVs y exploradores.
+          </p>
+        </article>
+        <article class="panel">
+          <span class="status-chip is-warning">Gobernanza Colegiada</span>
+          <h3 style="margin-top:var(--space-sm);">NGFSystem</h3>
+          <p class="muted" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+            Motor criptográfico de votaciones cifradas e integridad documental. Separa el voto consultivo general (<strong>NGF•BTC•AM</strong>) del voto vinculante por proyecto (<strong>NGF$1</strong> en su SPV).
+          </p>
+        </article>
+        <article class="panel">
+          <span class="status-chip is-cyan">Analítica Anti-MEV</span>
+          <h3 style="margin-top:var(--space-sm);">Core Explorer &amp; Analytics</h3>
+          <p class="muted" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+            Portales <code>nesgesfinance.tech</code>, <code>nesgesfinancemempool.space</code> y <code>nesgesfinancemempool.exchange</code> para monitoreo en vivo de mempool, bloques, tarifas, minería, Lightning y detección anti-MEV.
+          </p>
+        </article>
+      </div>
+
+      <!-- Inspector Interactivo de las 5 Etapas de NESGESFinanceTrust -->
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-md); margin-bottom:var(--space-md);">
+          <div>
+            <span class="data-label">Ciclo del Dato Bitcoin L1 · NESGESFinanceTrust</span>
+            <h3>Pipeline Determinístico en 5 Etapas</h3>
+          </div>
+          <div class="btn-group" id="trust-stage-buttons">
+            <button type="button" class="tab-pill is-active" onclick="selectTrustStage(1)" id="trust-btn-1">1. block.receive</button>
+            <button type="button" class="tab-pill" onclick="selectTrustStage(2)" id="trust-btn-2">2. Validación</button>
+            <button type="button" class="tab-pill" onclick="selectTrustStage(3)" id="trust-btn-3">3. Enriquecimiento</button>
+            <button type="button" class="tab-pill" onclick="selectTrustStage(4)" id="trust-btn-4">4. Tarifas y CPFP</button>
+            <button type="button" class="tab-pill" onclick="selectTrustStage(5)" id="trust-btn-5">5. Indexación</button>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="well">
+            <span class="data-label" id="trust-stage-label">Etapa 01 de 05 · Sincronización ZMQ/RPC</span>
+            <h3 id="trust-stage-title" style="margin:var(--space-xs) 0;">block.receive — Captura en Punta de Cadena</h3>
+            <p id="trust-stage-desc" class="muted"></p>
+          </div>
+          <div class="well">
+            <span class="data-label">Registro de Telemetría (Referencia Bloque 976,310 / TX 963,987)</span>
+            <pre class="mono" id="trust-stage-payload" style="margin:var(--space-xs) 0 0; white-space:pre-wrap; word-break:break-word; font-size:0.82rem; color:var(--tertiary);"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERIFICACIÓN KYC/AML EN MEMPOOL Y REGISTRO UNIVERSAL .MD -->
+    <section id="kyc-markdown" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Servicios Abiertos del Indexador · Privacidad por Diseño y Anclaje L1</span>
+        <h2>Validación KYC/AML Inmutable en Mempool (LOPDP) y Registro Documental .md</h2>
+        <p class="muted">
+          El Indexador combina un filtro criptográfico en Mempool que respeta la Ley Orgánica de Protección de Datos Personales (LOPDP) sin almacenar documentos de identidad en la capa de acceso, junto a un servicio universal en formato Markdown (<code>.md</code>) abierto a empresas, microempresas y público general.
+        </p>
+      </div>
+
+      <div class="split-grid-equal">
+        <!-- Simulador KYC/AML en Mempool -->
+        <div class="panel">
+          <span class="data-label">Simulador de Acceso · Privacidad por Diseño</span>
+          <h3 style="margin-bottom:var(--space-sm);">Verificación KYC/AML en Mempool</h3>
+          <p class="muted" style="font-size:0.9rem; margin-bottom:var(--space-md);">
+            Pruebe las dos condiciones obligatorias de la billetera Bitcoin y los controles institucionales (KYB/UBO, KYT, OFAC/ONU/UE):
+          </p>
+
+          <div style="display:grid; gap:var(--space-md);">
+            <div class="field-group">
+              <label class="field-label" for="kyc-wallet-state">1. Estado Histórico de la Billetera (SegWit / Taproot)</label>
+              <select id="kyc-wallet-state" class="select-control" onchange="evaluateMempoolKyc()">
+                <option value="new">Wallet nueva sin historial previo (tx_count = 0)</option>
+                <option value="used">Wallet reutilizada con UTXOs previos (tx_count &gt; 0)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="kyc-funding-source">2. Origen del Primer Fondeo BTC en Mempool</label>
+              <select id="kyc-funding-source" class="select-control" onchange="evaluateMempoolKyc()">
+                <option value="cex">Exchange Centralizado Regulado (CEX con KYC verificado)</option>
+                <option value="unknown">Dirección P2P no etiquetada o puente externo</option>
+                <option value="sanctioned">Dirección marcada en listas OFAC / ONU / UE</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="kyc-rune-key">3. Llave Técnica de Acceso (NGF•BTC•AM)</label>
+              <select id="kyc-rune-key" class="select-control" onchange="evaluateMempoolKyc()">
+                <option value="present">Wallet fondeada con NGF•BTC•AM (Rune #208,645)</option>
+                <option value="missing">Sin saldo de NGF•BTC•AM</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="well" id="kyc-result-box" style="margin-top:var(--space-md);">
+            <span class="status-chip" id="kyc-result-chip">APROBADO EN MEMPOOL · LOPDP</span>
+            <p id="kyc-result-text" style="margin-top:var(--space-sm); font-size:0.9rem;"></p>
+          </div>
+        </div>
+
+        <!-- Servicio Universal de Registro Documental .md -->
+        <div class="panel">
+          <span class="data-label">Fase 5 Universal · Empresas, Microempresas y Público General</span>
+          <h3 style="margin-bottom:var(--space-sm);">Servicio de Anclaje Documental en Markdown (.md)</h3>
+          <p class="muted" style="font-size:0.9rem; margin-bottom:var(--space-md);">
+            Genere un documento <code>.md</code>, calcule su huella criptográfica SHA-256 real en tiempo real y visualice su anclaje en Bitcoin Mainnet (<code>OP_RETURN</code> / Taproot).
+          </p>
+
+          <div class="controls-row" style="margin-bottom:var(--space-md);">
+            <div class="field-group">
+              <label class="field-label" for="md-template-select">Plantilla Documental</label>
+              <select id="md-template-select" class="select-control" onchange="loadMarkdownTemplate()">
+                <option value="empresa">Acta Corporativa / Contrato SPV</option>
+                <option value="pyme">Registro de Actividad Microempresa</option>
+                <option value="publico">Constancia Pública Ciudadana</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="downloadMarkdownArtifact()">Descargar .md</button>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="md-editor-area">Contenido Markdown (.md)</label>
+            <textarea id="md-editor-area" class="textarea-control" oninput="computeMarkdownHash()"></textarea>
+          </div>
+
+          <div class="well" style="margin-top:var(--space-md);">
+            <span class="data-label">Hash SHA-256 Calculado para Anclaje Bitcoin L1 (OP_RETURN)</span>
+            <div class="mono" id="md-sha256-output" style="font-size:0.82rem; color:var(--primary); word-break:break-all; margin-top:var(--space-xs);">Calculando...</div>
+            <div class="inline-feedback" id="md-feedback" aria-live="polite" style="margin-top:var(--space-xs);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAUNCHPAD RWA (8 PASOS), PROTOCOLO DE 7 FASES, VERTICALES Y CALCULADORA -->
+    <section id="launchpad-spv" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Operación RWA y Economías Reales</span>
+        <h2>Protocolo de 7 Fases, Ruta de 8 Pasos del Launchpad y Verticales SPV</h2>
+        <p class="muted">
+          Todo activo físico supera siete fases obligatorias antes de su tokenización con <strong>NGF$1</strong>. Para el participante, el Launchpad RWA opera en una ruta de ocho pasos verificables sobre tres verticales reales encapsuladas en SPVs independientes.
+        </p>
+      </div>
+
+      <!-- Verticales RWA -->
+      <div class="card-grid">
+        <article class="panel">
+          <span class="status-chip is-cyan">Vertical 01 · Vivienda</span>
+          <h3 style="margin-top:var(--space-sm);">RedenHousesGlobal</h3>
+          <p class="muted" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+            Infraestructura habitacional sostenible, desarrollo inmobiliario comunitario y trazabilidad documental notariada por SPV.
+          </p>
+        </article>
+        <article class="panel">
+          <span class="status-chip">Vertical 02 · Energía Limpia</span>
+          <h3 style="margin-top:var(--space-sm);">RedenHousesEnergy</h3>
+          <p class="muted" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+            Generación energética limpia, plantas fotovoltaicas, eficiencia territorial y operación energética con 0% de uso de agua en minería Bitcoin asociada.
+          </p>
+        </article>
+        <article class="panel">
+          <span class="status-chip is-warning">Vertical 03 · Economía Circular</span>
+          <h3 style="margin-top:var(--space-sm);">RedenHousesPlasGas</h3>
+          <p class="muted" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+            Transformación de plásticos y residuos en recursos energéticos bajo trazabilidad ambiental verificable y mandato B.I.C.
+          </p>
+        </article>
+      </div>
+
+      <!-- Ruta de 8 Pasos Interactiva del Launchpad -->
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-md); margin-bottom:var(--space-md);">
+          <div>
+            <span class="data-label">Experiencia del Participante · Progreso Persistente</span>
+            <h3>Ruta de 8 Pasos en el Launchpad RWA</h3>
+          </div>
+          <div style="display:flex; align-items:center; gap:var(--space-sm);">
+            <span class="status-chip" id="launchpad-progress-chip">0 / 8 pasos revisados</span>
+            <button type="button" class="btn" onclick="resetLaunchpadSteps(this)">Reiniciar ruta</button>
+          </div>
+        </div>
+
+        <div class="steps-grid" id="launchpad-steps-grid"></div>
+
+        <div class="well" style="margin-top:var(--space-md);" id="launchpad-step-detail">
+          <span class="data-label" id="lp-detail-label">Paso 01 · Verificación Inicial</span>
+          <h3 id="lp-detail-title" style="margin:var(--space-xs) 0;">1. Verificación KYC/AML Inmutable en Mempool</h3>
+          <p id="lp-detail-desc" class="muted"></p>
+        </div>
+      </div>
+
+      <!-- Protocolo de 7 Fases (Disclosure inline) -->
+      <details class="panel-disclosure">
+        <summary>Ver Protocolo Obligatorio de Estructuración RWA en 7 Fases (Off-Chain a On-Chain)</summary>
+        <div class="table-wrap" style="margin-top:var(--space-md);">
+          <table>
+            <thead>
+              <tr>
+                <th>Fase</th>
+                <th>Etapa</th>
+                <th>Ámbito</th>
+                <th>Entregable Verificable</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">01</td><td>Solicitud y Preevaluación</td><td>Off-Chain</td><td>Ficha técnica y dictamen preliminar de viabilidad socioambiental B.I.C.</td></tr>
+              <tr><td class="mono">02</td><td>Due Diligence Integral</td><td>Off-Chain</td><td>Auditoría jurídica, técnica, financiera e impacto territorial del activo físico.</td></tr>
+              <tr><td class="mono">03</td><td>Constitución del SPV</td><td>Off-Chain</td><td>Creación de la LLC independiente, contabilidad separada y reglamento propio.</td></tr>
+              <tr><td class="mono">04</td><td>Vía de Oferta Regulatoria</td><td>Off-Chain</td><td>Encuadre jurídico y de cumplimiento según jurisdicción aplicable.</td></tr>
+              <tr><td class="mono">05</td><td>Inscripción en Bitcoin L1</td><td>On-Chain</td><td>Hash SHA-256 notariado en Ordinal Taproot vinculado a NGF$1 y respaldo en servicio .md.</td></tr>
+              <tr><td class="mono">06</td><td>Aprobación y Whitelist</td><td>On-Chain</td><td>Validación KYC/AML en Mempool, KYB/KYT y habilitación de direcciones elegibles.</td></tr>
+              <tr><td class="mono">07</td><td>Operación y Reportes</td><td>Híbrido L1/L2</td><td>Telemetría operativa, reportes trimestrales y gobernanza vinculante en NGFSystem.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <!-- Calculadora de Distribución SPV -->
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-md); margin-bottom:var(--space-md);">
+          <div>
+            <span class="data-label">Fórmula Determinista SPV · Snapshots 31 Mar / 30 Jun / 30 Sep / 31 Dic (23:59 UTC)</span>
+            <h3>Simulador de Distribución Trimestral en Satoshis: R = (I_net − C_rep) × P</h3>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="tab-pill" onclick="applyYieldPreset('global')">Preset RedenHousesGlobal</button>
+            <button type="button" class="tab-pill" onclick="applyYieldPreset('energy')">Preset RedenHousesEnergy</button>
+            <button type="button" class="tab-pill" onclick="applyYieldPreset('plasgas')">Preset RedenHousesPlasGas</button>
+          </div>
+        </div>
+
+        <div class="controls-row" style="margin-bottom:var(--space-lg);">
+          <div class="field-group">
+            <label class="field-label" for="yield-inet-number">Ingresos Netos Auditados I_net (USD)</label>
+            <input type="number" id="yield-inet-number" class="input-control" value="120000" min="5000" max="2000000" step="1000" oninput="syncYieldInetFromNumber(this.value)">
+            <input type="range" id="yield-inet-slider" class="range-control" value="120000" min="5000" max="2000000" step="1000" oninput="syncYieldInetFromSlider(this.value)" aria-label="Control deslizante de ingresos netos auditados">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="yield-crep-number">Reserva de Reposición C_rep (%)</label>
+            <input type="number" id="yield-crep-number" class="input-control" value="15" min="5" max="50" step="1" oninput="syncYieldCrepFromNumber(this.value)">
+            <input type="range" id="yield-crep-slider" class="range-control" value="15" min="5" max="50" step="1" oninput="syncYieldCrepFromSlider(this.value)" aria-label="Control deslizante de reserva de reposición">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="yield-p-number">Participación NGF$1 del Tenedor P (%)</label>
+            <input type="number" id="yield-p-number" class="input-control" value="2.5" min="0.1" max="25" step="0.1" oninput="syncYieldPFromNumber(this.value)">
+            <input type="range" id="yield-p-slider" class="range-control" value="2.5" min="0.1" max="25" step="0.1" oninput="syncYieldPFromSlider(this.value)" aria-label="Control deslizante de participación en el SPV">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="yield-btc-price">Referencia BTC / USD</label>
+            <input type="number" id="yield-btc-price" class="input-control" value="95000" min="20000" max="500000" step="500" oninput="recalculateYield()">
+          </div>
+        </div>
+
+        <div class="card-grid">
+          <div class="well">
+            <span class="data-label">Base Distribuible del SPV (I_net − C_rep)</span>
+            <div class="mono" id="yield-dist-base" style="font-size:1.3rem; font-weight:600;">$102,000.00 USD</div>
+            <span class="muted" id="yield-crep-usd" style="font-size:0.85rem;">Reserva retenida en el SPV: $18,000.00 USD</span>
+          </div>
+          <div class="well">
+            <span class="data-label">Flujo Asignado R (USD Equivalente)</span>
+            <div class="mono" id="yield-r-usd" style="font-size:1.3rem; font-weight:600; color:var(--primary);">$2,550.00 USD</div>
+            <span class="muted" style="font-size:0.85rem;">Sujeto exclusivamente a reglamento del SPV y NGF$1</span>
+          </div>
+          <div class="well">
+            <span class="data-label">Liquidación en Satoshis (No Custodial)</span>
+            <div class="mono" id="yield-r-sats" style="font-size:1.3rem; font-weight:600; color:var(--tertiary);">2,684,211 sats</div>
+            <span class="muted" id="yield-r-btc" style="font-size:0.85rem;">0.02684211 BTC · Liquidación L1 / L2</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GOBERNANZA DUAL, CUSTODIA MULTISIG 3/5, TAXONOMÍA Y HOJA DE RUTA -->
+    <section id="gobernanza-custodia" class="section-block">
+      <div class="section-header">
+        <span class="data-label">Seguridad Institucional, Cumplimiento Transfronterizo y Evidencia</span>
+        <h2>Gobernanza Dual Ecuador–EE. UU., Estado Controlado Multisig 3/5 y Taxonomía</h2>
+        <p class="muted">
+          La operación corporativa y técnica se mantiene bajo la dirección y supervisión de <strong>Joan Santiago Ramírez Almeida</strong>, articulando la originación territorial B.I.C. en Ecuador con la titularidad tecnológica y propiedad intelectual en Estados Unidos.
+        </p>
+      </div>
+
+      <!-- Tabla Corporativa Dual -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimensión Corporativa</th>
+              <th>Entidad 01 · República del Ecuador</th>
+              <th>Entidad 02 · Nuevo México, EE. UU.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Razón Social</strong></td>
+              <td>NESGESFINANCE ECOSYSTEM S.A.S. Sociedad de Beneficio e Interés Colectivo</td>
+              <td>NESGESFinance Ecosystem S.A.S. LLC</td>
+            </tr>
+            <tr>
+              <td><strong>Marco Legal y Registro</strong></td>
+              <td>Ley de Compañías / SCVS Ecuador · Reg. 12/09/2025 (Trámite 2025.1.98357)</td>
+              <td>NMSA 1978, Cap. 53, Art. 19 · Efectiva 05/03/2026 · Aprobada 09/03/2026 (Perpetua)</td>
+            </tr>
+            <tr>
+              <td><strong>Identificadores Oficiales</strong></td>
+              <td class="mono">RUC: 1091799299001 · SCVS N.º 232937</td>
+              <td class="mono">Entity ID: 0008086872 · File #: 3168825</td>
+            </tr>
+            <tr>
+              <td><strong>Domicilio / Agente</strong></td>
+              <td>Ibarra, Provincia de Imbabura, Ecuador</td>
+              <td>1500 S Apache Rd, Buckeye, AZ 85326 · Agente: United States Corporation Agents, Inc. (NM)</td>
+            </tr>
+            <tr>
+              <td><strong>Dirección y Supervisión</strong></td>
+              <td><strong>Joan Santiago Ramírez Almeida</strong> (Fundador, Gerente General, Representante Legal y Supervisión de Cumplimiento Transfronterizo; asesoría legal: Guadalupe Aguirre De Ascencio)</td>
+              <td>Estructura Manager-Managed: <strong>Ezequiel Gaxiola Islas Sr</strong> (Organizer y Manager) y <strong>Joan Santiago Ramírez Almeida Sr</strong> (Manager)</td>
+            </tr>
+            <tr>
+              <td><strong>Aislamiento SPV</strong></td>
+              <td colspan="2">Ninguna de las dos matrices retiene propiedad directa sobre activos de terceros; cada iniciativa RWA se encapsula en su propio SPV tipo LLC con billetera dedicada para <strong>NGF$1</strong>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Multisig 3/5 Estado Controlado & Taxonomía de 9 Niveles -->
+      <div class="split-grid-equal">
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+            <span class="data-label">Custodia No Custodial · BIP-174 / PSBT</span>
+            <span class="status-chip is-error">Estado: UNVERIFIED · Estructuración Controlada</span>
+          </div>
+          <h3>Esquema Multifirma 3/5 (En Auditoría Controlada)</h3>
+          <p class="muted" style="font-size:0.9rem; margin:var(--space-xs) 0 var(--space-md);">
+            La plataforma opera de forma no custodial con soporte nativo SegWit/Taproot sin solicitar claves privadas. El esquema institucional Multisig 3 de 5 permanece en fase de estructuración controlada:
+          </p>
+          <div class="stack-list">
+            <div class="well"><strong>Firmante 01:</strong> Dirección EC (NESGESFINANCE ECOSYSTEM S.A.S. B.I.C.)</div>
+            <div class="well"><strong>Firmante 02:</strong> Administración US (NESGESFinance Ecosystem S.A.S. LLC)</div>
+            <div class="well"><strong>Firmante 03:</strong> Custodia Técnica Core</div>
+            <div class="well"><strong>Firmante 04:</strong> Cumplimiento y Auditoría Independiente</div>
+            <div class="well"><strong>Firmante 05:</strong> Respaldo Colegiado</div>
+          </div>
+          <div class="editorial-notice is-danger" style="margin-top:var(--space-md);">
+            <span class="data-label">Advertencia de Seguridad Operativa</span>
+            <p style="font-size:0.88rem;">
+              Ningún usuario ni socio debe enviar fondos bajo supuesto de custodia multifirma activa hasta la validación criptográfica final y publicación oficial de sus descriptores en <code>nesgesfinance.org</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <span class="data-label">Auditoría Transparente · Filtro de Evidencia</span>
+          <h3 style="margin-bottom:var(--space-sm);">Taxonomía de Evidencia de 9 Niveles</h3>
+          <p class="muted" style="font-size:0.9rem; margin-bottom:var(--space-md);">
+            Clasificación estricta que separa la evidencia criptográfica verificada en cadena de las afirmaciones institucionales y los módulos en fase de auditoría:
+          </p>
+          <div class="btn-group" style="margin-bottom:var(--space-md);">
+            <button type="button" class="tab-pill is-active" onclick="filterTaxonomy('all')" id="tax-btn-all">Todos (9)</button>
+            <button type="button" class="tab-pill" onclick="filterTaxonomy('high')" id="tax-btn-high">Criptográficos</button>
+            <button type="button" class="tab-pill" onclick="filterTaxonomy('mid')" id="tax-btn-mid">Institucionales</button>
+            <button type="button" class="tab-pill" onclick="filterTaxonomy('low')" id="tax-btn-low">En Auditoría</button>
+          </div>
+          <div id="taxonomy-list" class="stack-list"></div>
+        </div>
+      </div>
+
+      <!-- Hoja de Ruta 2025-2030 -->
+      <div class="panel">
+        <span class="data-label">Planificación Estratégica Quinquenal</span>
+        <h3 style="margin-bottom:var(--space-md);">Hoja de Ruta NESGESFinance Ecosystem (2025–2030)</h3>
+        <div class="card-grid">
+          <div class="well">
+            <span class="status-chip">2025 · Completada</span>
+            <h4 style="margin:var(--space-sm) 0 var(--space-xs);">Fase 1: Fundacional</h4>
+            <p class="muted" style="font-size:0.88rem;">Diseño de Coherencia Ontológica, constitución S.A.S. B.I.C. en Ecuador (12/09/2025) y etching de Rune NGF•BTC•AM (#208,645, 16/11/2025).</p>
+          </div>
+          <div class="well">
+            <span class="status-chip is-cyan">2026 · En Curso</span>
+            <h4 style="margin:var(--space-sm) 0 var(--space-xs);">Fase 2: Expansión y Alfa</h4>
+            <p class="muted" style="font-size:0.88rem;">Aprobación de S.A.S. LLC en Nuevo México (marzo 2026), despliegue de NGF$1 (#128277089) y NGF$ (#128277099) el 18/12/2026, Indexador multiprotocolo, KYC Mempool y servicio .md.</p>
+          </div>
+          <div class="well">
+            <span class="status-chip is-warning">2027–2028 · Planificada</span>
+            <h4 style="margin:var(--space-sm) 0 var(--space-xs);">Fase 3: Consolidación</h4>
+            <p class="muted" style="font-size:0.88rem;">Expansión del portafolio RWA en Latinoamérica (RedenHousesGlobal, Energy y PlasGas), auditorías externas recurrentes y métricas B.I.C.</p>
+          </div>
+          <div class="well">
+            <span class="status-chip is-warning">2029–2030 · Proyectada</span>
+            <h4 style="margin:var(--space-sm) 0 var(--space-xs);">Fase 4: Escala Global</h4>
+            <p class="muted" style="font-size:0.88rem;">Operaciones transfronterizas consolidadas, transición progresiva hacia gobernanza descentralizada (DAO) y estándar open-source replicable.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIE DE PÁGINA Y CANALES VERIFICADOS ANTI-PHISHING -->
+    <footer class="site-footer">
+      <div>
+        <span class="data-label">Verificación Anti-Phishing · Términos de Plataforma Fase Alfa</span>
+        <h3 style="margin:var(--space-xs) 0 var(--space-sm);">Canales Oficiales Verificados de NESGESFinance Ecosystem</h3>
+        <p class="muted" style="font-size:0.9rem;">
+          En Fase Alfa, NESGESFinance no opera como banco, casa de valores ni custodio fiduciario regulado. Para evitar suplantaciones, verifique toda comunicación únicamente en los canales oficiales listados abajo.
+        </p>
+      </div>
+
+      <div class="card-grid" id="official-channels-grid">
+        <div class="well" style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+          <div>
+            <span class="data-label">Portal Institucional</span>
+            <span class="mono">nesgesfinance.org</span>
+          </div>
+          <button type="button" class="btn" onclick="copyChannel('nesgesfinance.org')">Copiar</button>
+        </div>
+        <div class="well" style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+          <div>
+            <span class="data-label">Exploradores Core &amp; Mempool</span>
+            <span class="mono">nesgesfinance.tech</span>
+          </div>
+          <button type="button" class="btn" onclick="copyChannel('nesgesfinance.tech')">Copiar</button>
+        </div>
+        <div class="well" style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+          <div>
+            <span class="data-label">Mempool Space &amp; Exchange</span>
+            <span class="mono">nesgesfinancemempool.space</span>
+          </div>
+          <button type="button" class="btn" onclick="copyChannel('nesgesfinancemempool.space')">Copiar</button>
+        </div>
+        <div class="well" style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+          <div>
+            <span class="data-label">Repositorios (61 Módulos)</span>
+            <span class="mono">github.com/NESGESFinance</span>
+          </div>
+          <button type="button" class="btn" onclick="copyChannel('github.com/NESGESFinance')">Copiar</button>
+        </div>
+        <div class="well" style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+          <div>
+            <span class="data-label">Contacto Alianzas</span>
+            <span class="mono">alianzas@nesgesfinance.org</span>
+          </div>
+          <button type="button" class="btn" onclick="copyChannel('alianzas@nesgesfinance.org')">Copiar</button>
+        </div>
+        <div class="well" style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+          <div>
+            <span class="data-label">Contacto Corporativo</span>
+            <span class="mono">info@nesgesfinance.org</span>
+          </div>
+          <button type="button" class="btn" onclick="copyChannel('info@nesgesfinance.org')">Copiar</button>
+        </div>
+      </div>
+
+      <div class="inline-feedback" id="channel-copy-feedback" aria-live="polite"></div>
+
+      <p class="muted" style="font-size:0.85rem;">
+        Fuentes integradas: Documentación institucional del ecosistema NESGESFinance (Dossier Maestro de Tres Activos, Whitepaper Edición Actualizada 24-12-2026, Perfil Corporativo Institucional, Repositorio NESGESFinance-Docs, registros on-chain de Bitcoin Mainnet al 2026).
+      </p>
+    </footer>
+
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // DATOS ESTRUCTURADOS DEL ECOSISTEMA (Template literals para seguridad)
+    // =========================================================================
+    const ASSETS_DATA = {
+      utility: {
+        badge: `Utility Token · Rune #208,645 · Bloque 923,867`,
+        title: `NGF•BTC•AM — Único Utility Token («La Llave»)`,
+        desc: `Grabado el 16 de noviembre de 2025 en Bitcoin L1 (ID 923867:120). Es el único instrumento técnico de utilidad del ecosistema: desbloquea el acceso al Indexador de NESGESFinance, es obligatorio para fondear la billetera en plataforma y habilita el voto consultivo general. Nunca constituye security ni promesa de rentabilidad.`,
+        copyVal: `4c0b2416f3dd122025f89a62d7ff265fcee8d00e0fabd874669617cf85437c82`,
+        payload: `{
+  "protocol": "Runes (Bitcoin L1)",
+  "rune": "NGF•BTC•AM",
+  "number": 208645,
+  "id": "923867:120",
+  "supply": "5,930,000,000",
+  "divisibility": 0,
+  "premine": "100%",
+  "mintable": false,
+  "burnable": false,
+  "txid": "4c0b2416f3dd122025f89a62d7ff265fcee8d00e0fabd874669617cf85437c82"
+}`
+      },
+      security: {
+        badge: `Security Token · BRC-20 #128277089 · Bloque 980,729`,
+        title: `NGF$1 — Security Token de Respaldo Patrimonial por SPV`,
+        desc: `Desplegado el 18 de diciembre de 2026 (20:31:18; Send 23:00:10) con emisión exclusiva protegida por self_mint: true desde la dirección Taproot bc1ptur3s5amrqcn93r8k9rhrdjm5fmvukgdt63tjjgxrvkwmyqswqcsjy3q99. Cumple el respaldo de valor vinculado a cada Ordinal de proyecto tokenizado dentro de su respectivo SPV, habilitando voto vinculante y distribuciones trimestrales en satoshis.`,
+        copyVal: `27b53d7ae382bd17c21fe49272a783bcb281cf2275171ebd3bc0b04e854935cbi0`,
+        payload: `{
+  "p": "brc-20",
+  "op": "deploy",
+  "tick": "NGF$1",
+  "lim": "593000000",
+  "max": "593000000",
+  "self_mint": "true",
+  "dec": "18",
+  "inscription_number": 128277089,
+  "block": 980729,
+  "output_sats": 5930,
+  "id": "27b53d7ae382bd17c21fe49272a783bcb281cf2275171ebd3bc0b04e854935cbi0"
+}`
+      },
+      liquidity: {
+        badge: `L2 / Swap / EVM · BRC-20 #128277099 · Bloque 980,730`,
+        title: `NGF$ — Activo de Despliegue L2, Lightning, Swap y EVM/Wrap`,
+        desc: `Desplegado el 18 de diciembre de 2026 (20:33:32, 91 bytes JSON). Por su suministro de 5,930,000,000 unidades (18 decimales), es el activo que se despliega en Capa 2 (Taproot Assets y Lightning Network), libros PSBT/PizzaSwap frente a stablecoins y BTC (pares NGF$/OUSD, NGF$/USD1, NGF$/BTC) e interoperabilidad EVM/Wrap (MerlinSwap, bitCow, Macaron, BVM). Su emisión requiere control contable al no incluir self_mint.`,
+        copyVal: `1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475i0`,
+        payload: `{
+  "p": "brc-20",
+  "op": "deploy",
+  "tick": "NGF$",
+  "lim": "5930000000",
+  "max": "5930000000",
+  "dec": "18",
+  "inscription_number": 128277099,
+  "block": 980730,
+  "output_sats": 5930,
+  "id": "1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475i0"
+}`
+      }
+    };
+
+    const LAYERS_DATA = {
+      1: {
+        tag: `Capa 01 · Respaldo Societario Dual`,
+        title: `Capa 1 · Institucional Dual Transfronteriza`,
+        body: `Base contractual y regulatoria previa a cualquier inscripción on-chain. Delimita responsabilidades entre NESGESFINANCE ECOSYSTEM S.A.S. B.I.C. (Ecuador, originación territorial e impacto) y NESGESFinance Ecosystem S.A.S. LLC (Nuevo México, EE. UU., propiedad intelectual, compliance e infraestructura global) bajo la dirección y supervisión de Joan Santiago Ramírez Almeida.`,
+        components: `RUC 1091799299001 · SCVS N.º 232937 (Ecuador) | Entity ID 0008086872 · File #3168825 (Nuevo México, EE. UU.)`
+      },
+      2: {
+        tag: `Capa 02 · Seguridad Proof-of-Work`,
+        title: `Capa 2 · Tecnológica Base en Bitcoin L1/L2`,
+        body: `Rechaza máquinas virtuales con estado complejo en capa base para anclar el estado probatorio directamente en el modelo UTXO de Bitcoin Mainnet. Integra salidas OP_RETURN (sin UTXO bloat), inscripciones Taproot (P2TR con firmas Schnorr), nodos propios de Bitcoin Core (RPC/ZMQ), Esplora y canales L2 de Lightning Network y Taproot Assets.`,
+        components: `Indexador de NESGESFinance · NESGESFinanceTrust · UASI-v5 (v5.5.0) · Core Explorer & Analytics`
+      },
+      3: {
+        tag: `Capa 03 · Desacoplamiento Ontológico`,
+        title: `Capa 3 · Modelo Especializado de Tres Activos`,
+        body: `Separa de manera taxativa la utilidad técnica de acceso al Indexador (NGF•BTC•AM) frente al respaldo patrimonial de proyectos SPV (NGF$1) y la unidad de despliegue en Capa 2, Swap con stablecoins/BTC e interoperabilidad EVM/Wrap (NGF$).`,
+        components: `NGF•BTC•AM (Rune #208,645) · NGF$1 (BRC-20 #128277089, self_mint: true) · NGF$ (BRC-20 #128277099)`
+      },
+      4: {
+        tag: `Capa 04 · Inmunización Patrimonial`,
+        title: `Capa 4 · Proyectos Encapsulados en SPVs Independientes`,
+        body: `Cada activo real de vivienda (RedenHousesGlobal), energía limpia (RedenHousesEnergy) o economía circular (RedenHousesPlasGas) opera bajo una entidad jurídica LLC 100% independiente con reglamento propio y billetera dedicada, evitando contagio financiero o legal hacia la matriz o hacia otros proyectos.`,
+        components: `Protocolo obligatorio de 7 Fases · Auditoría física ex ante · Wallet dedicada por SPV para NGF$1`
+      },
+      5: {
+        tag: `Capa 05 · Colegiación Criptográfica`,
+        title: `Capa 5 · Gobernanza Diferenciada (NGFSystem)`,
+        body: `Distingue entre gobernanza corporativa de las matrices, voto consultivo general mediante NGF•BTC•AM y voto operativo vinculante reservado exclusivamente a los tenedores verificados de NGF$1 sobre decisiones críticas de su SPV, con transición progresiva hacia DAO (2029–2030).`,
+        components: `NGFSystem · Votaciones cifradas · Snapshots trimestrales (23:59 UTC) · Hoja de Ruta 2025–2030`
+      }
+    };
+
+    const TRUST_STAGES = {
+      1: {
+        label: `Etapa 01 de 05 · Sincronización en Tiempo Real`,
+        title: `1. block.receive — Recepción desde Bitcoin Core (RPC/ZMQ)`,
+        desc: `Escucha instantánea de nuevos bloques minados a través de nodos propios de Bitcoin Core sin intermediarios de terceros, sincronizando la punta de la cadena con la API REST de Esplora.`,
+        payload: `{
+  "event": "block.receive",
+  "source": "bitcoind_zmq_rpc",
+  "ref_block_height": 976310,
+  "mempool_txs": 77603,
+  "mempool_vsize_vmb": 33.98,
+  "status": "SYNCHRONIZED"
+}`
+      },
+      2: {
+        label: `Etapa 02 de 05 · Integridad Criptográfica`,
+        title: `2. Validación Estructural y Control de Reorgs`,
+        desc: `Comprueba la validez de cabeceras SHA-256, marcas de tiempo de bloque, raíz de Merkle y ausencia de reorganizaciones de cadena (reorgs) antes de procesar transacciones internas.`,
+        payload: `{
+  "stage": "structural_validation",
+  "header_sha256_check": "PASS",
+  "merkle_root_verified": true,
+  "chain_reorg_detected": false,
+  "ref_tx_confirmed": "e5feffce485a00f83d60e87824ec0e5ac99d7c794bb98013c63f0ede9d0a165b",
+  "confirmed_block": 963987
+}`
+      },
+      3: {
+        label: `Etapa 03 de 05 · Lectura Taproot y UTXO`,
+        title: `3. Enriquecimiento Técnico (UTXO / OP_RETURN / Ordinals)`,
+        desc: `Desglosa entradas y salidas UTXO, identifica el pool minero en la transacción coinbase, etiqueta scripts SegWit/Taproot (P2TR), detecta señales RBF (BIP-125) y decodifica salidas OP_RETURN (Runes) y testigos Ordinals (BRC-20 y archivos .md).`,
+        payload: `{
+  "stage": "technical_enrichment",
+  "script_types": ["P2TR_SCHNORR", "P2WPKH", "OP_RETURN"],
+  "rbf_bip125": true,
+  "protocols_parsed": ["Runes:#208645", "BRC20:#128277089", "BRC20:#128277099", "MD_L1"]
+}`
+      },
+      4: {
+        label: `Etapa 04 de 05 · Economía de Bloque`,
+        title: `4. Auditoría de Tarifas, vB y Paquetes CPFP`,
+        desc: `Calcula el tamaño virtual exacto (vB), la tasa efectiva en sat/vB y evalúa relaciones Child-Pays-For-Parent (CPFP) para detectar transacciones atascadas en mempool y monitorear anomalías anti-MEV.`,
+        payload: `{
+  "stage": "fee_and_cpfp_audit",
+  "priority_fee_rate": "3 sat/vB",
+  "cpfp_package_eval": "CLEAR",
+  "anti_mev_monitor": "NO_ANOMALY"
+}`
+      },
+      5: {
+        label: `Etapa 05 de 05 · Persistencia Dual`,
+        title: `5. Indexación Verificable en Redis y MariaDB`,
+        desc: `Publica los resultados estructurados en memoria y caché Redis para consultas de baja latencia vía UASI-v5 (/api/v5/...) y consolida la trazabilidad histórica completa en MariaDB desde el bloque génesis.`,
+        payload: `{
+  "stage": "verifiable_indexing",
+  "redis_cache_ttl_ms": 1500,
+  "mariadb_ledger": "COMMITTED",
+  "api_endpoint": "/api/v5/indexer/status",
+  "websocket_broadcast": "OK"
+}`
+      }
+    };
+
+    const LAUNCHPAD_STEPS = [
+      { n: 1, title: `Verificación KYC/AML en Mempool`, desc: `Validación inmutable en la Mempool de Bitcoin: la billetera nueva (sin historial) recibe su primer fondeo BTC desde un exchange centralizado regulado, preservando la privacidad bajo la LOPDP.` },
+      { n: 2, title: `Registro en Whitelist Elegible`, desc: `La dirección Bitcoin verificada (SegWit o Taproot) queda habilitada en la lista blanca tras el filtrado KYT y listas OFAC/ONU/UE.` },
+      { n: 3, title: `Acceso y Fondeo con NGF•BTC•AM`, desc: `El participante adquiere NGF•BTC•AM (Rune #208,645) como llave técnica obligatoria para desbloquear el Indexador de NESGESFinance y fondear la wallet de plataforma.` },
+      { n: 4, title: `Revisión del Expediente y SPV`, desc: `Consulta abierta de los contratos notariados, auditorías físicas off-chain, hashes SHA-256 (.md) y reglamento del SPV independiente anclado en Bitcoin L1.` },
+      { n: 5, title: `Vinculación con NGF$1 (y Operativa NGF$)`, desc: `Adquisición del Security Token NGF$1 (#128277089) vinculado al Ordinal del proyecto en su SPV específico, y utilización de NGF$ (#128277099) para liquidación L2/Swap cuando corresponda.` },
+      { n: 6, title: `Snapshots Trimestrales (23:59 UTC)`, desc: `Corte verificable en cadena los días 31 de marzo, 30 de junio, 30 de septiembre y 31 de diciembre a las 23:59 UTC para determinar tenencias elegibles.` },
+      { n: 7, title: `Distribución en Satoshis`, desc: `Pago proporcional directo hacia billeteras no custodiales conforme a R = (I_net − C_rep) × P, con publicación abierta de los TXIDs de liquidación.` },
+      { n: 8, title: `Voto Vinculante en el SPV`, desc: `Ejercicio del derecho de voto cifrado en NGFSystem sobre decisiones críticas reservadas del SPV correspondiente.` }
+    ];
+
+    const TAXONOMY_ITEMS = [
+      { level: `01`, name: `VERIFIED_ONCHAIN`, tier: `high`, note: `Emisión de NGF•BTC•AM (Bloque 923,867), NGF$1 (Bloque 980,729) y NGF$ (Bloque 980,730) verificables en Bitcoin L1.` },
+      { level: `02`, name: `VERIFIED_SOURCE`, tier: `high`, note: `Código fuente público inspeccionable en 61 repositorios bajo github.com/NESGESFinance.` },
+      { level: `03`, name: `VERIFIED_BUILD`, tier: `high`, note: `Compilación determinista de módulos TypeScript, Rust, Python y esquemas Prisma.` },
+      { level: `04`, name: `VERIFIED_RUNTIME`, tier: `high`, note: `Ejecución activa del Indexador, NESGESFinanceTrust, UASI-v5 (v5.5.0) y exploradores Core.` },
+      { level: `05`, name: `DOCUMENTED`, tier: `mid`, note: `Estatutos B.I.C., Whitepaper actualizado, Dossier de Tres Activos y reglamentos de SPV.` },
+      { level: `06`, name: `DECLARED`, tier: `mid`, note: `Registros societarios en Ecuador (SCVS N.º 232937) y Nuevo México, EE. UU. (Entity ID 0008086872).` },
+      { level: `07`, name: `SIMULATED`, tier: `low`, note: `Escenarios de pruebas en entorno Alfa para flujos L2 y simulaciones operativas.` },
+      { level: `08`, name: `UNVERIFIED`, tier: `low`, note: `Custodia Multisig 3/5 (BIP-174 / PSBT): en estructuración controlada hasta publicación de descriptores en nesgesfinance.org.` },
+      { level: `09`, name: `CONTRADICTED`, tier: `low`, note: `Categoría de rechazo para afirmaciones externas o tickers obsoletos ($NGF / $NGFD) incompatibles con la matriz oficial.` }
+    ];
+
+    const MD_TEMPLATES = {
+      empresa: `# Constancia Documental de SPV — NESGESFinance Ecosystem
+**Entidad Supervisora:** NESGESFINANCE ECOSYSTEM S.A.S. B.I.C. / S.A.S. LLC
+**Dirección y Supervisión:** Joan Santiago Ramírez Almeida
+**Vertical RWA:** RedenHousesEnergy — Planta Fotovoltaica Territorial
+**Activo de Respaldo SPV:** NGF$1 (BRC-20 #128277089)
+**Fecha de Registro:** 2026-12-28
+
+## Resumen de Auditoría Física (Fase 5)
+1. Existencia material verificada off-chain bajo Coherencia Ontológica.
+2. Escritura y reglamento del SPV encapsulado en LLC independiente.
+3. Anclaje de huella SHA-256 en Bitcoin Layer 1 mediante Indexador NESGESFinance.`,
+      pyme: `# Bitácora Operativa de Microempresa (.md)
+**Titular:** Taller de Economía Circular Imbabura
+**Servicio:** Registro Universal Markdown — Indexador de NESGESFinance
+**Fecha:** 2026-12-28
+
+- Lote de insumos trazables: 1,450 kg procesados.
+- Certificación de entrega comunitaria adjunta.
+- Respaldo inmutable en Bitcoin Mainnet sin intermediarios.`,
+      publico: `# Registro Documental Público en Bitcoin L1
+**Formato:** Markdown (.md) · Estándar Abierto
+**Objetivo:** Sello temporal criptográfico verificable públicamente mediante Core Explorer (nesgesfinancemempool.space).
+
+Este documento acredita la integridad de su contenido al instante de su inscripción en la red Bitcoin.`
+    };
+
+    // =========================================================================
+    // ESTADO GLOBAL PERSISTENTE
+    // =========================================================================
+    let appState = {
+      selectedAsset: `utility`,
+      selectedLayer: 1,
+      selectedTrustStage: 1,
+      completedLaunchpadSteps: [1],
+      currentLaunchpadStep: 1,
+      yieldInet: 120000,
+      yieldCrep: 15,
+      yieldP: 2.5,
+      yieldBtcPrice: 95000,
+      mdTemplate: `empresa`,
+      mdContent: MD_TEMPLATES.empresa
+    };
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {
+        // Ignorar silenciosamente si corre fuera del host
+      }
+    }
+
+    // =========================================================================
+    // FUNCIONES INTERACTIVAS (Declaraciones hoisted para handlers HTML)
+    // =========================================================================
+    function selectAssetDetail(key) {
+      if (!ASSETS_DATA[key]) return;
+      appState.selectedAsset = key;
+      const d = ASSETS_DATA[key];
+
+      const badge = document.getElementById(`inspector-badge`);
+      const title = document.getElementById(`inspector-title`);
+      const desc = document.getElementById(`inspector-desc`);
+      const jsonEl = document.getElementById(`inspector-json`);
+
+      if (badge) badge.textContent = d.badge;
+      if (title) title.textContent = d.title;
+      if (desc) desc.textContent = d.desc;
+      if (jsonEl) jsonEl.textContent = d.payload;
+
+      const mapIds = {
+        utility: `card-asset-utility`,
+        security: `card-asset-security`,
+        liquidity: `card-asset-liquidity`
+      };
+      Object.keys(mapIds).forEach(function(k) {
+        const card = document.getElementById(mapIds[k]);
+        if (card) {
+          if (k === key) card.classList.add(`is-selected`);
+          else card.classList.remove(`is-selected`);
+        }
+      });
+      persistState();
+    }
+
+    function copyCurrentAssetId() {
+      const d = ASSETS_DATA[appState.selectedAsset];
+      const fb = document.getElementById(`asset-copy-feedback`);
+      if (!d) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(d.copyVal).then(function() {
+          if (fb) fb.textContent = `Identificador copiado: ${d.copyVal}`;
+        }).catch(function() {
+          if (fb) fb.textContent = `Identificador seleccionado: ${d.copyVal}`;
+        });
+      } else {
+        if (fb) fb.textContent = `Identificador disponible: ${d.copyVal}`;
+      }
+    }
+
+    function selectLayer(num) {
+      if (!LAYERS_DATA[num]) return;
+      appState.selectedLayer = num;
+      const d = LAYERS_DATA[num];
+      const tag = document.getElementById(`layer-detail-tag`);
+      const title = document.getElementById(`layer-detail-title`);
+      const body = document.getElementById(`layer-detail-body`);
+      const comp = document.getElementById(`layer-detail-components`);
+
+      if (tag) tag.textContent = d.tag;
+      if (title) title.textContent = d.title;
+      if (body) body.textContent = d.body;
+      if (comp) comp.textContent = d.components;
+
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`layer-btn-${i}`);
+        if (btn) {
+          if (i === num) btn.classList.add(`is-active`);
+          else btn.classList.remove(`is-active`);
+        }
+      }
+      persistState();
+    }
+
+    function updateSwapSimulation() {
+      const pairEl = document.getElementById(`swap-pair-select`);
+      const railEl = document.getElementById(`swap-rail-select`);
+      const amtEl = document.getElementById(`swap-amount-input`);
+      const outEl = document.getElementById(`swap-output-value`);
+      const rateNoteEl = document.getElementById(`swap-rate-note`);
+      const feeEl = document.getElementById(`swap-fee-value`);
+      const railNoteEl = document.getElementById(`swap-rail-note`);
+
+      if (!pairEl || !railEl || !amtEl || !outEl || !rateNoteEl || !feeEl || !railNoteEl) return;
+
+      const pair = pairEl.value;
+      const rail = railEl.value;
+      let amt = parseFloat(amtEl.value);
+      if (isNaN(amt) || amt < 0) amt = 0;
+
+      if (pair === `OUSD` || pair === `USD1`) {
+        outEl.textContent = `${amt.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${pair}`;
+        rateNoteEl.textContent = `Par NGF$/${pair} simulado con paridad operativa de referencia 1:1 dentro del entorno multicapa del Indexador.`;
+      } else {
+        const btcPrice = appState.yieldBtcPrice || 95000;
+        const btcOut = amt / btcPrice;
+        outEl.textContent = `${btcOut.toFixed(6)} BTC`;
+        rateNoteEl.textContent = `Par NGF$/BTC calculado sobre referencia de mercado de $${btcPrice.toLocaleString(`en-US`)} USD/BTC.`;
+      }
+
+      if (rail === `l2`) {
+        feeEl.textContent = `< 1 seg · Fracciones de centavo`;
+        railNoteEl.textContent = `Ejecución instantánea de NGF$ sobre Taproot Assets y Lightning Network con comisiones mínimas y baja latencia.`;
+      } else if (rail === `l1`) {
+        feeEl.textContent = `~10 min · 2 comisiones L1 (Inscripción transfer + envío)`;
+        railNoteEl.textContent = `Libros de órdenes PSBT (UniSat / OKX) y módulos BRC-20 Swap (PizzaSwap) con anclaje directo en Bitcoin Mainnet.`;
+      } else {
+        feeEl.textContent = `~2–5 seg · Puente EVM / Rollup BVM`;
+        railNoteEl.textContent = `Interoperabilidad EVM/Wrap habilitada para NGF$ en Merlin Chain (MerlinSwap), Bitlayer (bitCow / Macaron) y rollups BVM.`;
+      }
+    }
+
+    function selectTrustStage(stage) {
+      if (!TRUST_STAGES[stage]) return;
+      appState.selectedTrustStage = stage;
+      const d = TRUST_STAGES[stage];
+
+      const labelEl = document.getElementById(`trust-stage-label`);
+      const titleEl = document.getElementById(`trust-stage-title`);
+      const descEl = document.getElementById(`trust-stage-desc`);
+      const payloadEl = document.getElementById(`trust-stage-payload`);
+
+      if (labelEl) labelEl.textContent = d.label;
+      if (titleEl) titleEl.textContent = d.title;
+      if (descEl) descEl.textContent = d.desc;
+      if (payloadEl) payloadEl.textContent = d.payload;
+
+      for (let i = 1; i <= 5; i++) {
+        const b = document.getElementById(`trust-btn-${i}`);
+        if (b) {
+          if (i === stage) b.classList.add(`is-active`);
+          else b.classList.remove(`is-active`);
+        }
+      }
+      persistState();
+    }
+
+    function evaluateMempoolKyc() {
+      const wEl = document.getElementById(`kyc-wallet-state`);
+      const fEl = document.getElementById(`kyc-funding-source`);
+      const rEl = document.getElementById(`kyc-rune-key`);
+      const chip = document.getElementById(`kyc-result-chip`);
+      const txt = document.getElementById(`kyc-result-text`);
+      if (!wEl || !fEl || !rEl || !chip || !txt) return;
+
+      const w = wEl.value;
+      const f = fEl.value;
+      const r = rEl.value;
+
+      chip.className = `status-chip`;
+
+      if (f === `sanctioned`) {
+        chip.classList.add(`is-error`);
+        chip.textContent = `BLOQUEADO · FILTRO OFAC / ONU / UE`;
+        txt.textContent = `Rechazo automático por coincidencia con listas de sanciones internacionales y trazabilidad KYT. Acceso denegado al Indexador y Whitelist.`;
+        return;
+      }
+
+      if (w === `used` || f === `unknown`) {
+        chip.classList.add(`is-warning`);
+        chip.textContent = `NO ELEGIBLE EN MEMPOOL`;
+        txt.textContent = `El protocolo con privacidad por diseño exige una billetera Bitcoin nueva (tx_count = 0) cuyo primer fondeo provenga de un exchange centralizado regulado. Cree una dirección limpia y fondee desde CEX regulado.`;
+        return;
+      }
+
+      if (r === `missing`) {
+        chip.classList.add(`is-cyan`);
+        chip.textContent = `MEMPOOL OK · FALTA LLAVE NGF•BTC•AM`;
+        txt.textContent = `Origen en Mempool validado sin captura de datos personales (cumplimiento LOPDP). Para desbloquear el Indexador, fondee la plataforma con NGF•BTC•AM (Rune #208,645).`;
+        return;
+      }
+
+      chip.textContent = `APROBADO EN MEMPOOL · WHITELIST ACTIVA`;
+      txt.textContent = `Billetera nueva verificada con primer fondeo BTC desde CEX regulado, llave técnica NGF•BTC•AM presente y cumplimiento KYT/LOPDP sin almacenar datos personales sensibles.`;
+    }
+
+    async function computeMarkdownHash() {
+      const area = document.getElementById(`md-editor-area`);
+      const out = document.getElementById(`md-sha256-output`);
+      if (!area || !out) return;
+
+      const text = area.value || ``;
+      appState.mdContent = text;
+      persistState();
+
+      try {
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== `undefined`) {
+          const buf = new TextEncoder().encode(text);
+          const hashBuf = await window.crypto.subtle.digest(`SHA-256`, buf);
+          const hashArr = Array.from(new Uint8Array(hashBuf));
+          const hex = hashArr.map(function(b) { return b.toString(16).padStart(2, `0`); }).join(``);
+          out.textContent = `OP_RETURN NGF_MD_V1:${hex}`;
+          return;
+        }
+      } catch (e) {
+        // Fallback determinístico simple si subtle no está disponible
+      }
+      let acc = 0;
+      for (let i = 0; i < text.length; i++) {
+        acc = ((acc << 5) - acc + text.charCodeAt(i)) >>> 0;
+      }
+      out.textContent = `OP_RETURN NGF_MD_HASH_PREVIEW:${acc.toString(16).padStart(8, `0`)}`;
+    }
+
+    function loadMarkdownTemplate() {
+      const sel = document.getElementById(`md-template-select`);
+      const area = document.getElementById(`md-editor-area`);
+      if (!sel || !area) return;
+      const key = sel.value;
+      if (MD_TEMPLATES[key]) {
+        appState.mdTemplate = key;
+        area.value = MD_TEMPLATES[key];
+        computeMarkdownHash();
+      }
+    }
+
+    function downloadMarkdownArtifact() {
+      const area = document.getElementById(`md-editor-area`);
+      const fb = document.getElementById(`md-feedback`);
+      if (!area) return;
+      const content = area.value;
+      const filename = `nesgesfinance-registro-${appState.mdTemplate}.md`;
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+        if (fb) fb.textContent = `Archivo ${filename} exportado correctamente.`;
+      } else {
+        if (fb) fb.textContent = `Vista previa lista (${content.length} caracteres). Copie o exporte desde el entorno host.`;
+      }
+    }
+
+    function renderLaunchpadSteps() {
+      const grid = document.getElementById(`launchpad-steps-grid`);
+      const chip = document.getElementById(`launchpad-progress-chip`);
+      if (!grid) return;
+
+      grid.innerHTML = ``;
+      LAUNCHPAD_STEPS.forEach(function(step) {
+        const btn = document.createElement(`button`);
+        btn.type = `button`;
+        btn.className = `step-card`;
+        const isDone = appState.completedLaunchpadSteps.indexOf(step.n) !== -1;
+        const isCurrent = appState.currentLaunchpadStep === step.n;
+        if (isDone) btn.classList.add(`is-done`);
+        if (isCurrent) btn.classList.add(`is-current`);
+
+        btn.innerHTML = `<span class="data-label">Paso 0${step.n}</span><strong>${step.title}</strong>`;
+        btn.onclick = function() { selectLaunchpadStep(step.n); };
+        grid.appendChild(btn);
+      });
+
+      if (chip) {
+        chip.textContent = `${appState.completedLaunchpadSteps.length} / 8 pasos revisados`;
+      }
+    }
+
+    function selectLaunchpadStep(stepNum) {
+      const step = LAUNCHPAD_STEPS.find(function(s) { return s.n === stepNum; });
+      if (!step) return;
+      appState.currentLaunchpadStep = stepNum;
+      if (appState.completedLaunchpadSteps.indexOf(stepNum) === -1) {
+        appState.completedLaunchpadSteps.push(stepNum);
+      }
+
+      const lbl = document.getElementById(`lp-detail-label`);
+      const title = document.getElementById(`lp-detail-title`);
+      const desc = document.getElementById(`lp-detail-desc`);
+      if (lbl) lbl.textContent = `Paso 0${step.n} de 08 · Launchpad RWA`;
+      if (title) title.textContent = `${step.n}. ${step.title}`;
+      if (desc) desc.textContent = step.desc;
+
+      renderLaunchpadSteps();
+      persistState();
+    }
+
+    function resetLaunchpadSteps(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirmar reinicio`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reiniciar ruta`;
+      }
+      appState.completedLaunchpadSteps = [1];
+      appState.currentLaunchpadStep = 1;
+      selectLaunchpadStep(1);
+    }
+
+    // Calculadora SPV — Handlers separados para slider y number
+    function syncYieldInetFromSlider(val) {
+      const num = document.getElementById(`yield-inet-number`);
+      if (num) num.value = val;
+      recalculateYield();
+    }
+    function syncYieldInetFromNumber(val) {
+      const sld = document.getElementById(`yield-inet-slider`);
+      if (sld) sld.value = val;
+      recalculateYield();
+    }
+    function syncYieldCrepFromSlider(val) {
+      const num = document.getElementById(`yield-crep-number`);
+      if (num) num.value = val;
+      recalculateYield();
+    }
+    function syncYieldCrepFromNumber(val) {
+      const sld = document.getElementById(`yield-crep-slider`);
+      if (sld) sld.value = val;
+      recalculateYield();
+    }
+    function syncYieldPFromSlider(val) {
+      const num = document.getElementById(`yield-p-number`);
+      if (num) num.value = val;
+      recalculateYield();
+    }
+    function syncYieldPFromNumber(val) {
+      const sld = document.getElementById(`yield-p-slider`);
+      if (sld) sld.value = val;
+      recalculateYield();
+    }
+
+    function applyYieldPreset(vertical) {
+      const presets = {
+        global: { inet: 185000, crep: 12, p: 3.0 },
+        energy: { inet: 240000, crep: 18, p: 4.5 },
+        plasgas: { inet: 95000, crep: 20, p: 2.0 }
+      };
+      const cfg = presets[vertical];
+      if (!cfg) return;
+
+      const iNum = document.getElementById(`yield-inet-number`);
+      const iSld = document.getElementById(`yield-inet-slider`);
+      const cNum = document.getElementById(`yield-crep-number`);
+      const cSld = document.getElementById(`yield-crep-slider`);
+      const pNum = document.getElementById(`yield-p-number`);
+      const pSld = document.getElementById(`yield-p-slider`);
+
+      if (iNum) iNum.value = cfg.inet;
+      if (iSld) iSld.value = cfg.inet;
+      if (cNum) cNum.value = cfg.crep;
+      if (cSld) cSld.value = cfg.crep;
+      if (pNum) pNum.value = cfg.p;
+      if (pSld) pSld.value = cfg.p;
+      recalculateYield();
+    }
+
+    function recalculateYield() {
+      const iEl = document.getElementById(`yield-inet-number`);
+      const cEl = document.getElementById(`yield-crep-number`);
+      const pEl = document.getElementById(`yield-p-number`);
+      const bEl = document.getElementById(`yield-btc-price`);
+
+      const outBase = document.getElementById(`yield-dist-base`);
+      const outCrep = document.getElementById(`yield-crep-usd`);
+      const outRUsd = document.getElementById(`yield-r-usd`);
+      const outRSats = document.getElementById(`yield-r-sats`);
+      const outRBtc = document.getElementById(`yield-r-btc`);
+
+      if (!iEl || !cEl || !pEl || !bEl) return;
+
+      const inet = Math.max(0, parseFloat(iEl.value) || 0);
+      const crepPct = Math.min(100, Math.max(0, parseFloat(cEl.value) || 0));
+      const pPct = Math.min(100, Math.max(0, parseFloat(pEl.value) || 0));
+      const btcPrice = Math.max(1000, parseFloat(bEl.value) || 95000);
+
+      appState.yieldInet = inet;
+      appState.yieldCrep = crepPct;
+      appState.yieldP = pPct;
+      appState.yieldBtcPrice = btcPrice;
+
+      const crepUsd = inet * (crepPct / 100);
+      const baseDist = inet - crepUsd;
+      const rUsd = baseDist * (pPct / 100);
+      const rBtc = rUsd / btcPrice;
+      const rSats = Math.round(rBtc * 100000000);
+
+      if (outBase) outBase.textContent = `$${baseDist.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+      if (outCrep) outCrep.textContent = `Reserva retenida en el SPV (${crepPct}%): $${crepUsd.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+      if (outRUsd) outRUsd.textContent = `$${rUsd.toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+      if (outRSats) outRSats.textContent = `${rSats.toLocaleString(`en-US`)} sats`;
+      if (outRBtc) outRBtc.textContent = `${rBtc.toFixed(8)} BTC · Liquidación trimestral no custodial`;
+
+      updateSwapSimulation();
+      persistState();
+    }
+
+    function filterTaxonomy(tier) {
+      const list = document.getElementById(`taxonomy-list`);
+      if (!list) return;
+
+      const buttons = { all: `tax-btn-all`, high: `tax-btn-high`, mid: `tax-btn-mid`, low: `tax-btn-low` };
+      Object.keys(buttons).forEach(function(k) {
+        const b = document.getElementById(buttons[k]);
+        if (b) {
+          if (k === tier) b.classList.add(`is-active`);
+          else b.classList.remove(`is-active`);
+        }
+      });
+
+      list.innerHTML = ``;
+      const filtered = TAXONOMY_ITEMS.filter(function(item) {
+        return tier === `all` || item.tier === tier;
+      });
+
+      filtered.forEach(function(item) {
+        const row = document.createElement(`div`);
+        row.className = `well`;
+        let chipClass = `status-chip`;
+        if (item.tier === `mid`) chipClass = `status-chip is-cyan`;
+        if (item.tier === `low`) chipClass = `status-chip is-warning`;
+        if (item.name === `UNVERIFIED` || item.name === `CONTRADICTED`) chipClass = `status-chip is-error`;
+
+        row.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-xs);">
+          <span class="mono" style="font-weight:600;">Nivel ${item.level}</span>
+          <span class="${chipClass}">${item.name}</span>
+        </div>
+        <p class="muted" style="font-size:0.86rem;">${item.note}</p>`;
+        list.appendChild(row);
+      });
+    }
+
+    function copyChannel(val) {
+      const fb = document.getElementById(`channel-copy-feedback`);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
+        navigator.clipboard.writeText(val).then(function() {
+          if (fb) fb.textContent = `Canal oficial copiado al portapapeles: ${val}`;
+        }).catch(function() {
+          if (fb) fb.textContent = `Canal oficial verificado: ${val}`;
+        });
+      } else {
+        if (fb) fb.textContent = `Canal oficial verificado: ${val}`;
+      }
+    }
+
+    // =========================================================================
+    // GRÁFICO CHART.JS — TOKENÓMICA NGF•BTC•AM (v5.0)
+    // =========================================================================
+    function initTokenomicsChart() {
+      const canvas = document.getElementById(`tokenomicsChart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const styles = getComputedStyle(document.documentElement);
+      const c1 = styles.getPropertyValue(`--data-1`).trim() || `#63c7d6`;
+      const c2 = styles.getPropertyValue(`--data-2`).trim() || `#87d69b`;
+      const c3 = styles.getPropertyValue(`--data-3`).trim() || `#e8b954`;
+      const c4 = styles.getPropertyValue(`--data-4`).trim() || `#f08c70`;
+      const cCtx = styles.getPropertyValue(`--data-context`).trim() || `#415861`;
+      const txtColor = styles.getPropertyValue(`--on-surface-variant`).trim() || `#94a8b0`;
+      const gridColor = styles.getPropertyValue(`--outline-variant`).trim() || `#213138`;
+
+      new Chart(canvas, {
+        type: `bar`,
+        data: {
+          labels: [
+            `Reserva Estratégica (Vesting 3a)`,
+            `Proyectos Productivos`,
+            `Sociales y Ambientales B.I.C.`,
+            `Alianzas y Gobernanza`,
+            `Tesorería Operativa`,
+            `Comunidad`,
+            `Equipo Fundador`,
+            `Fondo Operativo`
+          ],
+          datasets: [{
+            label: `% del Suministro Fijo (5,930 M)`,
+            data: [30, 25, 15, 10, 10, 5, 4, 1],
+            backgroundColor: [c1, c2, c2, c1, c3, c3, c4, cCtx],
+            borderRadius: 3
+          }]
+        },
+        options: {
+          indexAxis: `y`,
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const pct = context.raw;
+                  const units = (5930000000 * pct) / 100;
+                  return `${pct}% (${units.toLocaleString(`en-US`)} NGF•BTC•AM)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: gridColor },
+              ticks: {
+                color: txtColor,
+                font: { family: `Geist Mono, monospace`, size: 11 },
+                callback: function(v) { return `${v}%`; }
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: txtColor,
+                font: { family: `Plus Jakarta Sans, sans-serif`, size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN Y RESTAURACIÓN DE ESTADO (notebookAppApi)
+    // =========================================================================
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.selectedAsset && ASSETS_DATA[saved.selectedAsset]) appState.selectedAsset = saved.selectedAsset;
+            if (saved.selectedLayer && LAYERS_DATA[saved.selectedLayer]) appState.selectedLayer = saved.selectedLayer;
+            if (saved.selectedTrustStage && TRUST_STAGES[saved.selectedTrustStage]) appState.selectedTrustStage = saved.selectedTrustStage;
+            if (Array.isArray(saved.completedLaunchpadSteps) && saved.completedLaunchpadSteps.length > 0) {
+              appState.completedLaunchpadSteps = saved.completedLaunchpadSteps;
+            }
+            if (typeof saved.currentLaunchpadStep === `number`) appState.currentLaunchpadStep = saved.currentLaunchpadStep;
+            if (typeof saved.yieldInet === `number`) appState.yieldInet = saved.yieldInet;
+            if (typeof saved.yieldCrep === `number`) appState.yieldCrep = saved.yieldCrep;
+            if (typeof saved.yieldP === `number`) appState.yieldP = saved.yieldP;
+            if (typeof saved.yieldBtcPrice === `number`) appState.yieldBtcPrice = saved.yieldBtcPrice;
+            if (typeof saved.mdTemplate === `string` && MD_TEMPLATES[saved.mdTemplate]) appState.mdTemplate = saved.mdTemplate;
+            if (typeof saved.mdContent === `string` && saved.mdContent.length > 0) appState.mdContent = saved.mdContent;
+          }
+        }
+      } catch (e) {
+        // Estado por defecto si falla lectura
+      }
+
+      // Restaurar controles en DOM
+      selectAssetDetail(appState.selectedAsset);
+      selectLayer(appState.selectedLayer);
+      selectTrustStage(appState.selectedTrustStage);
+      selectLaunchpadStep(appState.currentLaunchpadStep);
+
+      const iNum = document.getElementById(`yield-inet-number`);
+      const iSld = document.getElementById(`yield-inet-slider`);
+      const cNum = document.getElementById(`yield-crep-number`);
+      const cSld = document.getElementById(`yield-crep-slider`);
+      const pNum = document.getElementById(`yield-p-number`);
+      const pSld = document.getElementById(`yield-p-slider`);
+      const bEl = document.getElementById(`yield-btc-price`);
+
+      if (iNum) iNum.value = appState.yieldInet;
+      if (iSld) iSld.value = appState.yieldInet;
+      if (cNum) cNum.value = appState.yieldCrep;
+      if (cSld) cSld.value = appState.yieldCrep;
+      if (pNum) pNum.value = appState.yieldP;
+      if (pSld) pSld.value = appState.yieldP;
+      if (bEl) bEl.value = appState.yieldBtcPrice;
+
+      const mdSel = document.getElementById(`md-template-select`);
+      const mdArea = document.getElementById(`md-editor-area`);
+      if (mdSel) mdSel.value = appState.mdTemplate;
+      if (mdArea) mdArea.value = appState.mdContent;
+
+      recalculateYield();
+      evaluateMempoolKyc();
+      computeMarkdownHash();
+      filterTaxonomy(`all`);
+      initTokenomicsChart();
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
