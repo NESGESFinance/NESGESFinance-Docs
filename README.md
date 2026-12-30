@@ -33,6 +33,10 @@ Este repositorio centraliza la documentación institucional, técnica, jurídica
 | **`NGF$`** | BRC-20 `#128277099` (Bloque `980,730` · 18/12/2026)<br>ID: `1e40729c9182dba8eb24a6d34662812fcaa7f1cfe6a985910d0e41bc8850a475i0` | `5,930,000,000` (`18` decimales, despliegue estándar desde `bc1ptur3...jy3q99`) | ***Security* de Despliegue L2 y SWAP:** Por su mayor suministro, opera en L2 (Taproot Assets y Lightning Network), en pares SWAP con *stablecoins* y BTC (`NGF$/OUSD`, `NGF$/USD1`, `NGF$/BTC`) y en EVM. |
 
 > **Regla Legal y Editorial Inquebrantable (`NGF•BTC•AM`):** `NGF•BTC•AM` se comunica siempre y exclusivamente como instrumento técnico de utilidad, coordinación y acceso dentro del ecosistema. Bajo ninguna circunstancia otorga derechos económicos automáticos ni puede presentarse como valor negociable (*security*), acción, deuda, dividendo ni promesa de rentabilidad o liquidez.
+>
+> 
+* **Filtro KYT + ZK-KYC/KYB:** El ingreso verifica en mempool la trazabilidad de origen desde plataformas reguladas (KYT) y exige validación directa de identidad o beneficiario final mediante credenciales verificables (*ZK-Proofs*), cumpliendo con FinCEN/BSA, OFAC, UAFE y la LOPDP sin exponer datos personales en Bitcoin.
+* **Custodia Multifirma 3/5:** Gobernanza institucional distribuida entre Dirección EC, Administración US, Custodia Técnica, Cumplimiento Independiente y Respaldo Colegiado.
 
 ---
 
