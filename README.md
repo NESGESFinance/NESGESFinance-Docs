@@ -68,4 +68,4 @@ Este repositorio centraliza la documentación institucional, técnica, jurídica
 - **Portal Institucional:** https://nesgesfinance.org
 - **Exploradores Técnicos y Mempool:** https://nesgesfinance.tech · https://nesgesfinancemempool.space · https://nesgesfinancemempool.exchange
 - **Código Abierto (61 repositorios):** https://github.com/NESGESFinance
-- **Contacto Oficial:** `alianzas@nesgesfinance.org` · `info.nesgesfinance@gmail.com`
+- **Contacto Oficial:** `support@nesgesfinance.us` · `info.nesgesfinance@gmail.com`
